@@ -22,8 +22,10 @@ import {
 	getEventsPaginated,
 	getEventCounts,
 	getEventByIdPublic,
+	getArchiveYears,
 	type PaginatedEventsResponse,
 } from "@/fn/events";
+import { formatSchoolYear } from "@/lib/school-year";
 import EventCard from "./event-card";
 import EventDetail from "./event-detail";
 import Search from "./search";
@@ -35,7 +37,7 @@ type EventsProps = {
 	eventId?: string;
 };
 
-type PrimaryView = "upcoming" | "past";
+type PrimaryView = "upcoming" | "past" | "archive";
 type QuickRange = "today" | "week" | null;
 
 const Events = ({ eventId }: EventsProps) => {
@@ -47,6 +49,8 @@ const Events = ({ eventId }: EventsProps) => {
 	const [primaryView, setPrimaryView] = useState<PrimaryView>("upcoming");
 	const [quickRange, setQuickRange] = useState<QuickRange>(null);
 	const [searchQuery, setSearchQuery] = useState("");
+	// Selected archive school year (start year); defaults to the most recent one
+	const [archiveYear, setArchiveYear] = useState<number | null>(null);
 
 	// Helpers for client-side date filtering in Pacific Time
 	const getPacificYmd = (date: Date) => {
@@ -109,6 +113,15 @@ const Events = ({ eventId }: EventsProps) => {
 		staleTime: 60_000, // 1 minute
 	});
 
+	// Previous school years that have events, newest first
+	const { data: archiveYears } = useQuery({
+		queryKey: ["event-archive-years"],
+		queryFn: () => getArchiveYears(),
+		staleTime: 5 * 60_000,
+	});
+	const selectedArchiveYear = archiveYear ?? archiveYears?.[0]?.startYear;
+	const isArchive = primaryView === "archive";
+
 	// Page param type for infinite query
 	type PageParam = {
 		direction?: "upcoming" | "past";
@@ -130,21 +143,25 @@ const Events = ({ eventId }: EventsProps) => {
 		string[],
 		PageParam
 	>({
-		queryKey: ["events", primaryView],
+		queryKey: isArchive
+			? ["events", "archive", String(selectedArchiveYear ?? "")]
+			: ["events", primaryView],
 		queryFn: async ({ pageParam }) => {
 			return await getEventsPaginated({
 				data: {
 					view: primaryView,
 					direction: pageParam?.direction,
 					cursor: pageParam?.cursor,
+					schoolYear: isArchive ? selectedArchiveYear : undefined,
 				},
 			});
 		},
+		enabled: !isArchive || selectedArchiveYear !== undefined,
 		initialPageParam: {},
 		getNextPageParam: (lastPage) => {
 			if (!lastPage.hasMore || !lastPage.nextCursor) return undefined;
 			// Use the correct direction based on current effective view
-			const dir = primaryView === "past" ? "past" : "upcoming";
+			const dir = primaryView === "upcoming" ? "upcoming" : "past";
 			return { direction: dir, cursor: lastPage.nextCursor };
 		},
 		staleTime: 30_000, // 30 seconds
@@ -403,8 +420,7 @@ const Events = ({ eventId }: EventsProps) => {
 
 	// IntersectionObserver for infinite scroll
 	useEffect(() => {
-		// Only enable infinite scroll for upcoming (all) and past
-		if (primaryView !== "upcoming" && primaryView !== "past") return;
+		// Infinite scroll for upcoming (all), past and archive
 		// Disable infinite scroll when quick filters are active (today/week are client-side)
 		if (primaryView === "upcoming" && quickRange !== null) return;
 		if (!hasNextPage || isFetchingNextPage) return;
@@ -486,7 +502,7 @@ const Events = ({ eventId }: EventsProps) => {
 				return { date: dateKey, displayDate, events: sortedEvents };
 			})
 			.sort((a, b) =>
-				primaryView === "past"
+				primaryView !== "upcoming"
 					? b.date.localeCompare(a.date)
 					: a.date.localeCompare(b.date),
 			);
@@ -582,6 +598,15 @@ const Events = ({ eventId }: EventsProps) => {
 							>
 								Past ({queryCounts.past})
 							</PrimaryViewButton>
+							<PrimaryViewButton
+								active={isArchive}
+								onClick={() => {
+									setPrimaryView("archive");
+									setQuickRange(null);
+								}}
+							>
+								Archive
+							</PrimaryViewButton>
 						</div>
 					</div>
 				</div>
@@ -617,6 +642,25 @@ const Events = ({ eventId }: EventsProps) => {
 						</QuickFilterChip>
 					</div>
 				)}
+
+				{/* School year picker (only show when Archive is selected) */}
+				{isArchive && archiveYears && archiveYears.length > 0 && (
+					<div className="hidden md:flex flex-wrap items-center gap-2 justify-end">
+						<span className="text-sm text-gray-600 dark:text-gray-400 mr-1">
+							School year:
+						</span>
+						{archiveYears.map(({ startYear, count }) => (
+							<QuickFilterChip
+								key={startYear}
+								active={selectedArchiveYear === startYear}
+								onClick={() => setArchiveYear(startYear)}
+								count={count}
+							>
+								{formatSchoolYear(startYear)}
+							</QuickFilterChip>
+						))}
+					</div>
+				)}
 			</div>
 
 			<div className="md:hidden sticky top-16 z-40 bg-background/80 backdrop-blur-md py-2 mb-4">
@@ -649,6 +693,16 @@ const Events = ({ eventId }: EventsProps) => {
 					>
 						Past ({queryCounts.past})
 					</PrimaryViewButton>
+					<PrimaryViewButton
+						active={isArchive}
+						onClick={() => {
+							setPrimaryView("archive");
+							setQuickRange(null);
+						}}
+						className="flex-1"
+					>
+						Archive
+					</PrimaryViewButton>
 				</div>
 
 				{/* Quick Filters - Mobile (only show when Upcoming is selected) */}
@@ -679,9 +733,28 @@ const Events = ({ eventId }: EventsProps) => {
 						</QuickFilterChip>
 					</div>
 				)}
+
+				{/* School year picker (only show when Archive is selected) */}
+				{isArchive && archiveYears && archiveYears.length > 0 && (
+					<div className="flex flex-wrap justify-center items-center gap-2 mt-3 pb-2">
+						<span className="text-sm text-gray-600 dark:text-gray-400 mr-1">
+							School year:
+						</span>
+						{archiveYears.map(({ startYear, count }) => (
+							<QuickFilterChip
+								key={startYear}
+								active={selectedArchiveYear === startYear}
+								onClick={() => setArchiveYear(startYear)}
+								count={count}
+							>
+								{formatSchoolYear(startYear)}
+							</QuickFilterChip>
+						))}
+					</div>
+				)}
 			</div>
 
-			{isLoading ? (
+			{isLoading || (isArchive && archiveYears === undefined) ? (
 				<Loading />
 			) : filteredEvents.length === 0 ? (
 				<div className="text-center py-12">
@@ -692,7 +765,11 @@ const Events = ({ eventId }: EventsProps) => {
 								? "No events this week."
 								: primaryView === "upcoming"
 									? "No upcoming events found."
-									: "No past events found."}
+									: isArchive
+										? archiveYears && archiveYears.length === 0
+											? "No archived school years yet."
+											: "No events in this school year."
+										: "No past events found."}
 					</p>
 					{quickRange !== null && (
 						<Button
@@ -728,8 +805,7 @@ const Events = ({ eventId }: EventsProps) => {
 					))}
 
 					{/* Sentinel for infinite scroll */}
-					{((primaryView === "upcoming" && quickRange === null) ||
-						primaryView === "past") && (
+					{(primaryView !== "upcoming" || quickRange === null) && (
 						<div ref={bottomSentinelRef} className="h-16" />
 					)}
 
@@ -762,10 +838,12 @@ const Events = ({ eventId }: EventsProps) => {
 					{!hasNextPage &&
 						!isFetchingNextPage &&
 						filteredEvents.length > 0 &&
-						primaryView === "past" && (
+						primaryView !== "upcoming" && (
 							<div className="text-center py-8 space-y-4">
 								<p className="text-gray-500 dark:text-gray-400">
-									No more past events
+									{isArchive && selectedArchiveYear !== undefined
+										? `Start of the ${formatSchoolYear(selectedArchiveYear)} archive`
+										: "No more past events"}
 								</p>
 								<Button
 									variant="outline"
