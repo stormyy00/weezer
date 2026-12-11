@@ -1159,3 +1159,125 @@ export const MOCK_MOST_SHARED_EVENTS = [
 	},
 	{ eventId: "evt_0991", title: "Holiday Potluck", shared: 17, viewed: 402 },
 ];
+
+// ============================================
+// Public site engagement
+// ============================================
+// Today the DB only stores running totals (events.viewed/shared,
+// organizations.viewed/shared). Per-day trends need either a small
+// engagement log table or PostHog (already installed) as the source.
+
+export type DailyPublicStat = {
+	date: string; // YYYY-MM-DD
+	eventViews: number;
+	eventShares: number;
+	orgViews: number;
+	orgShares: number;
+};
+
+export const MOCK_DAILY_PUBLIC: DailyPublicStat[] = Array.from(
+	{ length: 14 },
+	(_, i) => {
+		const d = new Date(MOCK_NOW.getTime() - (13 - i) * 24 * 60 * 60_000);
+		const seed = (i * 29 + 7) % 13;
+		const weekend = [0, 6].includes(d.getUTCDay());
+		return {
+			date: d.toISOString().slice(0, 10),
+			eventViews: (weekend ? 260 : 420) + seed * 18,
+			eventShares: (weekend ? 9 : 16) + (seed % 7),
+			orgViews: (weekend ? 90 : 150) + seed * 7,
+			orgShares: 2 + (seed % 4),
+		};
+	},
+);
+
+export const MOCK_PUBLIC_TOTALS = {
+	eventViews: 48_210,
+	eventShares: 1_386,
+	orgViews: 17_940,
+	orgShares: 402,
+	eventsWithViews: 612,
+	orgsWithViews: 188,
+};
+
+export type EngagementRow = {
+	id: string;
+	name: string;
+	org?: { id: string; name: string };
+	viewed: number;
+	shared: number;
+	startAt?: string;
+};
+
+export const MOCK_EVENT_ENGAGEMENT: EngagementRow[] = [
+	{
+		id: "evt_1001",
+		name: "Winter Night Market",
+		org: { id: "org_asa", name: "Asian Student Association" },
+		viewed: 1_530,
+		shared: 88,
+		startAt: minsAgo(-46 * 60),
+	},
+	{
+		id: "evt_0990",
+		name: "Finals Destress Puppy Room",
+		org: { id: "org_asucr", name: "ASUCR" },
+		viewed: 1_102,
+		shared: 64,
+		startAt: minsAgo(-16 * 60),
+	},
+	{
+		id: "evt_1002",
+		name: "Hack Night: Intro to Rust",
+		org: { id: "org_acm", name: "ACM at UCR" },
+		viewed: 811,
+		shared: 19,
+		startAt: minsAgo(-4 * 24 * 60),
+	},
+	{
+		id: "evt_0975",
+		name: "Career Fair Prep Workshop",
+		org: { id: "org_career", name: "Career Center" },
+		viewed: 640,
+		shared: 21,
+		startAt: daysAgo(6),
+	},
+	{
+		id: "evt_0991",
+		name: "Holiday Potluck",
+		org: { id: "org_swe", name: "Society of Women Engineers" },
+		viewed: 402,
+		shared: 17,
+		startAt: minsAgo(-3 * 24 * 60),
+	},
+	{
+		id: "evt_0960",
+		name: "Dance Marathon Kickoff",
+		org: { id: "org_dm", name: "Dance Marathon" },
+		viewed: 388,
+		shared: 31,
+		startAt: daysAgo(9),
+	},
+	{
+		id: "evt_0951",
+		name: "PCN Auditions",
+		org: { id: "org_kaba", name: "KABABAYAN" },
+		viewed: 296,
+		shared: 12,
+		startAt: minsAgo(-6 * 24 * 60),
+	},
+];
+
+export const MOCK_ORG_ENGAGEMENT: EngagementRow[] = [
+	{
+		id: "org_asa",
+		name: "Asian Student Association",
+		viewed: 1_204,
+		shared: 41,
+	},
+	{ id: "org_acm", name: "ACM at UCR", viewed: 988, shared: 30 },
+	{ id: "org_asucr", name: "ASUCR", viewed: 742, shared: 12 },
+	{ id: "org_dm", name: "Dance Marathon", viewed: 610, shared: 25 },
+	{ id: "org_career", name: "Career Center", viewed: 455, shared: 6 },
+	{ id: "org_kaba", name: "KABABAYAN", viewed: 390, shared: 18 },
+];
