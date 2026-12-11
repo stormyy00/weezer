@@ -1,19 +1,20 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { z } from "zod";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ExternalLink, Edit, Share2, Check, Triangle } from "lucide-react";
-import { useState, useMemo } from "react";
-import { getOrganizationById } from "@/fn/organization";
-import { getOrganizationEvents } from "@/fn/events";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Edit, ExternalLink, Triangle } from "lucide-react";
+import { useMemo, useState } from "react";
+import { z } from "zod";
+import { OrgEditForm } from "@/components/admin/edit-forms";
+import EventCard from "@/components/events/event-card";
+import loading from "@/components/loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import loading from "@/components/loading";
 import { SOCIALS } from "@/data/socials";
+import { getOrganizationEvents } from "@/fn/events";
+import { getOrganizationById } from "@/fn/organization";
 import { parseEventDate } from "@/lib/date-utils";
 import { normalizeEvent } from "@/lib/event-normalizer";
 import type { NormalizedEvent } from "@/types/events";
-import EventCard from "@/components/events/event-card";
 
 const searchSchema = z.object({
 	edit: z.boolean().optional(),
@@ -89,7 +90,6 @@ function RouteComponent() {
 	const { id } = Route.useParams();
 	const { edit } = Route.useSearch();
 	const navigate = useNavigate();
-	const [copied, setCopied] = useState(false);
 	const [isEditMode, setIsEditMode] = useState(edit || false);
 
 	const { data: organization } = useSuspenseQuery({
@@ -158,14 +158,6 @@ function RouteComponent() {
 		);
 	}
 
-	const handleShare = () => {
-		if (typeof window !== "undefined") {
-			navigator.clipboard.writeText(window.location.href);
-			setCopied(true);
-			window.setTimeout(() => setCopied(false), 2000);
-		}
-	};
-
 	const getConfidenceBadge = (score: number | undefined) => {
 		if (score === undefined) return null;
 
@@ -201,6 +193,7 @@ function RouteComponent() {
 		<div className="w-full max-w-7xl mx-auto py-8 px-4">
 			<div className="flex justify-between items-center mb-6">
 				<button
+					type="button"
 					onClick={() => navigate({ to: "/admin/organizations" })}
 					className="cursor-pointer text-ucr-blue dark:text-ucr-yellow hover:brightness-95 font-semibold flex items-center gap-2"
 				>
@@ -413,12 +406,10 @@ function RouteComponent() {
 				</div>
 
 				{isEditMode && (
-					<div className="mt-6 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
-						<p className="text-sm text-yellow-800 dark:text-yellow-200">
-							Edit functionality coming soon. This will allow you to modify
-							organization fields, update metadata, and save changes.
-						</p>
-					</div>
+					<OrgEditForm
+						org={organization}
+						onCancel={() => setIsEditMode(false)}
+					/>
 				)}
 			</div>
 			<div className="grid grid-cols-2 space-y-8 h-auto">
@@ -443,7 +434,12 @@ function RouteComponent() {
 											<EventCard
 												key={event.id}
 												event={event}
-												onClick={() => {}}
+												onClick={() =>
+													navigate({
+														to: "/admin/events/$id",
+														params: { id: event.id },
+													})
+												}
 											/>
 										))}
 									</div>
@@ -474,7 +470,12 @@ function RouteComponent() {
 											<EventCard
 												key={event.id}
 												event={event}
-												onClick={() => {}}
+												onClick={() =>
+													navigate({
+														to: "/admin/events/$id",
+														params: { id: event.id },
+													})
+												}
 											/>
 										))}
 									</div>

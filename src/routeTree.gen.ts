@@ -18,16 +18,19 @@ import { Route as OrganizationsIndexRouteImport } from './routes/organizations/i
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as OrganizationsIdRouteImport } from './routes/organizations/$id'
 import { Route as AdminStatisticsRouteImport } from './routes/admin/statistics'
-import { Route as AdminRawPostsRouteImport } from './routes/admin/raw-posts'
 import { Route as AdminQueueRouteImport } from './routes/admin/queue'
 import { Route as AdminMessagesRouteImport } from './routes/admin/messages'
-import { Route as AdminJobsRouteImport } from './routes/admin/jobs'
+import { Route as AdminAlertsRouteImport } from './routes/admin/alerts'
 import { Route as authAdminloginRouteImport } from './routes/(auth)/adminlogin'
+import { Route as AdminRawPostsIndexRouteImport } from './routes/admin/raw-posts/index'
 import { Route as AdminOrganizationsIndexRouteImport } from './routes/admin/organizations/index'
+import { Route as AdminJobsIndexRouteImport } from './routes/admin/jobs/index'
 import { Route as AdminEventsIndexRouteImport } from './routes/admin/events/index'
 import { Route as ApiImagesSplatRouteImport } from './routes/api/images.$'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as AdminRawPostsIdRouteImport } from './routes/admin/raw-posts/$id'
 import { Route as AdminOrganizationsIdRouteImport } from './routes/admin/organizations/$id'
+import { Route as AdminJobsIdRouteImport } from './routes/admin/jobs/$id'
 import { Route as AdminEventsIdRouteImport } from './routes/admin/events/$id'
 
 const FeedbackRoute = FeedbackRouteImport.update({
@@ -75,11 +78,6 @@ const AdminStatisticsRoute = AdminStatisticsRouteImport.update({
   path: '/statistics',
   getParentRoute: () => AdminRouteRoute,
 } as any)
-const AdminRawPostsRoute = AdminRawPostsRouteImport.update({
-  id: '/raw-posts',
-  path: '/raw-posts',
-  getParentRoute: () => AdminRouteRoute,
-} as any)
 const AdminQueueRoute = AdminQueueRouteImport.update({
   id: '/queue',
   path: '/queue',
@@ -90,9 +88,9 @@ const AdminMessagesRoute = AdminMessagesRouteImport.update({
   path: '/messages',
   getParentRoute: () => AdminRouteRoute,
 } as any)
-const AdminJobsRoute = AdminJobsRouteImport.update({
-  id: '/jobs',
-  path: '/jobs',
+const AdminAlertsRoute = AdminAlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const authAdminloginRoute = authAdminloginRouteImport.update({
@@ -100,9 +98,19 @@ const authAdminloginRoute = authAdminloginRouteImport.update({
   path: '/adminlogin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRawPostsIndexRoute = AdminRawPostsIndexRouteImport.update({
+  id: '/raw-posts/',
+  path: '/raw-posts/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminOrganizationsIndexRoute = AdminOrganizationsIndexRouteImport.update({
   id: '/organizations/',
   path: '/organizations/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminJobsIndexRoute = AdminJobsIndexRouteImport.update({
+  id: '/jobs/',
+  path: '/jobs/',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminEventsIndexRoute = AdminEventsIndexRouteImport.update({
@@ -120,9 +128,19 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRawPostsIdRoute = AdminRawPostsIdRouteImport.update({
+  id: '/raw-posts/$id',
+  path: '/raw-posts/$id',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminOrganizationsIdRoute = AdminOrganizationsIdRouteImport.update({
   id: '/organizations/$id',
   path: '/organizations/$id',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminJobsIdRoute = AdminJobsIdRouteImport.update({
+  id: '/jobs/$id',
+  path: '/jobs/$id',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminEventsIdRoute = AdminEventsIdRouteImport.update({
@@ -138,20 +156,23 @@ export interface FileRoutesByFullPath {
   '/faq': typeof FaqRoute
   '/feedback': typeof FeedbackRoute
   '/adminlogin': typeof authAdminloginRoute
-  '/admin/jobs': typeof AdminJobsRoute
+  '/admin/alerts': typeof AdminAlertsRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/queue': typeof AdminQueueRoute
-  '/admin/raw-posts': typeof AdminRawPostsRoute
   '/admin/statistics': typeof AdminStatisticsRoute
   '/organizations/$id': typeof OrganizationsIdRoute
   '/admin/': typeof AdminIndexRoute
   '/organizations/': typeof OrganizationsIndexRoute
   '/admin/events/$id': typeof AdminEventsIdRoute
+  '/admin/jobs/$id': typeof AdminJobsIdRoute
   '/admin/organizations/$id': typeof AdminOrganizationsIdRoute
+  '/admin/raw-posts/$id': typeof AdminRawPostsIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/images/$': typeof ApiImagesSplatRoute
   '/admin/events/': typeof AdminEventsIndexRoute
+  '/admin/jobs/': typeof AdminJobsIndexRoute
   '/admin/organizations/': typeof AdminOrganizationsIndexRoute
+  '/admin/raw-posts/': typeof AdminRawPostsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -159,20 +180,23 @@ export interface FileRoutesByTo {
   '/faq': typeof FaqRoute
   '/feedback': typeof FeedbackRoute
   '/adminlogin': typeof authAdminloginRoute
-  '/admin/jobs': typeof AdminJobsRoute
+  '/admin/alerts': typeof AdminAlertsRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/queue': typeof AdminQueueRoute
-  '/admin/raw-posts': typeof AdminRawPostsRoute
   '/admin/statistics': typeof AdminStatisticsRoute
   '/organizations/$id': typeof OrganizationsIdRoute
   '/admin': typeof AdminIndexRoute
   '/organizations': typeof OrganizationsIndexRoute
   '/admin/events/$id': typeof AdminEventsIdRoute
+  '/admin/jobs/$id': typeof AdminJobsIdRoute
   '/admin/organizations/$id': typeof AdminOrganizationsIdRoute
+  '/admin/raw-posts/$id': typeof AdminRawPostsIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/images/$': typeof ApiImagesSplatRoute
   '/admin/events': typeof AdminEventsIndexRoute
+  '/admin/jobs': typeof AdminJobsIndexRoute
   '/admin/organizations': typeof AdminOrganizationsIndexRoute
+  '/admin/raw-posts': typeof AdminRawPostsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -182,20 +206,23 @@ export interface FileRoutesById {
   '/faq': typeof FaqRoute
   '/feedback': typeof FeedbackRoute
   '/(auth)/adminlogin': typeof authAdminloginRoute
-  '/admin/jobs': typeof AdminJobsRoute
+  '/admin/alerts': typeof AdminAlertsRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/queue': typeof AdminQueueRoute
-  '/admin/raw-posts': typeof AdminRawPostsRoute
   '/admin/statistics': typeof AdminStatisticsRoute
   '/organizations/$id': typeof OrganizationsIdRoute
   '/admin/': typeof AdminIndexRoute
   '/organizations/': typeof OrganizationsIndexRoute
   '/admin/events/$id': typeof AdminEventsIdRoute
+  '/admin/jobs/$id': typeof AdminJobsIdRoute
   '/admin/organizations/$id': typeof AdminOrganizationsIdRoute
+  '/admin/raw-posts/$id': typeof AdminRawPostsIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/images/$': typeof ApiImagesSplatRoute
   '/admin/events/': typeof AdminEventsIndexRoute
+  '/admin/jobs/': typeof AdminJobsIndexRoute
   '/admin/organizations/': typeof AdminOrganizationsIndexRoute
+  '/admin/raw-posts/': typeof AdminRawPostsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -206,20 +233,23 @@ export interface FileRouteTypes {
     | '/faq'
     | '/feedback'
     | '/adminlogin'
-    | '/admin/jobs'
+    | '/admin/alerts'
     | '/admin/messages'
     | '/admin/queue'
-    | '/admin/raw-posts'
     | '/admin/statistics'
     | '/organizations/$id'
     | '/admin/'
     | '/organizations/'
     | '/admin/events/$id'
+    | '/admin/jobs/$id'
     | '/admin/organizations/$id'
+    | '/admin/raw-posts/$id'
     | '/api/auth/$'
     | '/api/images/$'
     | '/admin/events/'
+    | '/admin/jobs/'
     | '/admin/organizations/'
+    | '/admin/raw-posts/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -227,20 +257,23 @@ export interface FileRouteTypes {
     | '/faq'
     | '/feedback'
     | '/adminlogin'
-    | '/admin/jobs'
+    | '/admin/alerts'
     | '/admin/messages'
     | '/admin/queue'
-    | '/admin/raw-posts'
     | '/admin/statistics'
     | '/organizations/$id'
     | '/admin'
     | '/organizations'
     | '/admin/events/$id'
+    | '/admin/jobs/$id'
     | '/admin/organizations/$id'
+    | '/admin/raw-posts/$id'
     | '/api/auth/$'
     | '/api/images/$'
     | '/admin/events'
+    | '/admin/jobs'
     | '/admin/organizations'
+    | '/admin/raw-posts'
   id:
     | '__root__'
     | '/'
@@ -249,20 +282,23 @@ export interface FileRouteTypes {
     | '/faq'
     | '/feedback'
     | '/(auth)/adminlogin'
-    | '/admin/jobs'
+    | '/admin/alerts'
     | '/admin/messages'
     | '/admin/queue'
-    | '/admin/raw-posts'
     | '/admin/statistics'
     | '/organizations/$id'
     | '/admin/'
     | '/organizations/'
     | '/admin/events/$id'
+    | '/admin/jobs/$id'
     | '/admin/organizations/$id'
+    | '/admin/raw-posts/$id'
     | '/api/auth/$'
     | '/api/images/$'
     | '/admin/events/'
+    | '/admin/jobs/'
     | '/admin/organizations/'
+    | '/admin/raw-posts/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -343,13 +379,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminStatisticsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
-    '/admin/raw-posts': {
-      id: '/admin/raw-posts'
-      path: '/raw-posts'
-      fullPath: '/admin/raw-posts'
-      preLoaderRoute: typeof AdminRawPostsRouteImport
-      parentRoute: typeof AdminRouteRoute
-    }
     '/admin/queue': {
       id: '/admin/queue'
       path: '/queue'
@@ -364,11 +393,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminMessagesRouteImport
       parentRoute: typeof AdminRouteRoute
     }
-    '/admin/jobs': {
-      id: '/admin/jobs'
-      path: '/jobs'
-      fullPath: '/admin/jobs'
-      preLoaderRoute: typeof AdminJobsRouteImport
+    '/admin/alerts': {
+      id: '/admin/alerts'
+      path: '/alerts'
+      fullPath: '/admin/alerts'
+      preLoaderRoute: typeof AdminAlertsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/(auth)/adminlogin': {
@@ -378,11 +407,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof authAdminloginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/raw-posts/': {
+      id: '/admin/raw-posts/'
+      path: '/raw-posts'
+      fullPath: '/admin/raw-posts/'
+      preLoaderRoute: typeof AdminRawPostsIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/organizations/': {
       id: '/admin/organizations/'
       path: '/organizations'
       fullPath: '/admin/organizations/'
       preLoaderRoute: typeof AdminOrganizationsIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/jobs/': {
+      id: '/admin/jobs/'
+      path: '/jobs'
+      fullPath: '/admin/jobs/'
+      preLoaderRoute: typeof AdminJobsIndexRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/events/': {
@@ -406,11 +449,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/raw-posts/$id': {
+      id: '/admin/raw-posts/$id'
+      path: '/raw-posts/$id'
+      fullPath: '/admin/raw-posts/$id'
+      preLoaderRoute: typeof AdminRawPostsIdRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/organizations/$id': {
       id: '/admin/organizations/$id'
       path: '/organizations/$id'
       fullPath: '/admin/organizations/$id'
       preLoaderRoute: typeof AdminOrganizationsIdRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/jobs/$id': {
+      id: '/admin/jobs/$id'
+      path: '/jobs/$id'
+      fullPath: '/admin/jobs/$id'
+      preLoaderRoute: typeof AdminJobsIdRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/events/$id': {
@@ -424,29 +481,35 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteRouteChildren {
-  AdminJobsRoute: typeof AdminJobsRoute
+  AdminAlertsRoute: typeof AdminAlertsRoute
   AdminMessagesRoute: typeof AdminMessagesRoute
   AdminQueueRoute: typeof AdminQueueRoute
-  AdminRawPostsRoute: typeof AdminRawPostsRoute
   AdminStatisticsRoute: typeof AdminStatisticsRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminEventsIdRoute: typeof AdminEventsIdRoute
+  AdminJobsIdRoute: typeof AdminJobsIdRoute
   AdminOrganizationsIdRoute: typeof AdminOrganizationsIdRoute
+  AdminRawPostsIdRoute: typeof AdminRawPostsIdRoute
   AdminEventsIndexRoute: typeof AdminEventsIndexRoute
+  AdminJobsIndexRoute: typeof AdminJobsIndexRoute
   AdminOrganizationsIndexRoute: typeof AdminOrganizationsIndexRoute
+  AdminRawPostsIndexRoute: typeof AdminRawPostsIndexRoute
 }
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
-  AdminJobsRoute: AdminJobsRoute,
+  AdminAlertsRoute: AdminAlertsRoute,
   AdminMessagesRoute: AdminMessagesRoute,
   AdminQueueRoute: AdminQueueRoute,
-  AdminRawPostsRoute: AdminRawPostsRoute,
   AdminStatisticsRoute: AdminStatisticsRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminEventsIdRoute: AdminEventsIdRoute,
+  AdminJobsIdRoute: AdminJobsIdRoute,
   AdminOrganizationsIdRoute: AdminOrganizationsIdRoute,
+  AdminRawPostsIdRoute: AdminRawPostsIdRoute,
   AdminEventsIndexRoute: AdminEventsIndexRoute,
+  AdminJobsIndexRoute: AdminJobsIndexRoute,
   AdminOrganizationsIndexRoute: AdminOrganizationsIndexRoute,
+  AdminRawPostsIndexRoute: AdminRawPostsIndexRoute,
 }
 
 const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(

@@ -1,21 +1,24 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { z } from "zod";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
+	createFileRoute,
+	Link as RouterLink,
+	useNavigate,
+} from "@tanstack/react-router";
+import {
 	Calendar,
+	ChevronDownIcon,
 	ChevronLeft,
 	ChevronRight,
+	Edit,
 	ExternalLink,
 	MapPin,
-	Edit,
-	ChevronDownIcon,
-	Link,
 } from "lucide-react";
 import { useState } from "react";
-import { getEventById } from "@/fn/events";
+import { z } from "zod";
+import { EventEditForm } from "@/components/admin/edit-forms";
+import loading from "@/components/loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -23,7 +26,8 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import loading from "@/components/loading";
+import { Separator } from "@/components/ui/separator";
+import { getEventById } from "@/fn/events";
 
 const searchSchema = z.object({
 	edit: z.boolean().optional(),
@@ -48,7 +52,6 @@ function RouteComponent() {
 	const { edit } = Route.useSearch();
 	const navigate = useNavigate();
 	const [currentImageIndex, setCurrentImageIndex] = useState(0);
-	const [copied, setCopied] = useState(false);
 	const [isEditMode, setIsEditMode] = useState(edit || false);
 
 	const { data: event } = useSuspenseQuery({
@@ -82,14 +85,6 @@ function RouteComponent() {
 	const endDate = event.end_time ? new Date(event.end_time) : null;
 	const createdAt = event.created_at ? new Date(event.created_at) : null;
 
-	const handleShare = () => {
-		if (typeof window !== "undefined") {
-			navigator.clipboard.writeText(window.location.href);
-			setCopied(true);
-			window.setTimeout(() => setCopied(false), 2000);
-		}
-	};
-
 	const nextImage = () => {
 		setCurrentImageIndex((prev) => (prev + 1) % event.media.length);
 	};
@@ -119,6 +114,7 @@ function RouteComponent() {
 		<div className="w-full max-w-7xl mx-auto py-8 px-4">
 			<div className="flex justify-between items-center mb-6">
 				<button
+					type="button"
 					onClick={() => navigate({ to: "/admin/events" })}
 					className="cursor-pointer text-ucr-blue dark:text-ucr-yellow hover:brightness-95 font-semibold flex items-center gap-2"
 				>
@@ -145,12 +141,14 @@ function RouteComponent() {
             )}
             {copied ? "Copied" : "Share"}
           </Button> */}
-					{event.organizationIds && event.organizationIds.length > 1 ? (
+					{(event.organizationIds?.length ?? 0) <= 1 ? (
 						<Button
 							variant="outline"
+							disabled={!event.organizationIds?.length}
 							onClick={() =>
 								navigate({
-									to: `/admin/organizations/${event.organizationIds?.[0]}`,
+									to: "/admin/organizations/$id",
+									params: { id: event.organizationIds?.[0] ?? "" },
 								})
 							}
 							className="border-ucr-blue/40 text-ucr-blue hover:bg-ucr-blue/10 dark:border-ucr-gold/40 dark:text-ucr-yellow"
@@ -162,8 +160,7 @@ function RouteComponent() {
 							<DropdownMenuTrigger asChild className="w-full">
 								<Button
 									variant="outline"
-									size="icon"
-									aria-label="More Options"
+									aria-label="View organizations"
 									className="border-ucr-blue/40 text-ucr-blue hover:bg-ucr-blue/10 dark:border-ucr-gold/40 dark:text-ucr-yellow"
 								>
 									View Organization <ChevronDownIcon />
@@ -171,11 +168,15 @@ function RouteComponent() {
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="end" className="w-52">
 								{event.organizationIds?.map((orgId, idx) => (
-									<DropdownMenuGroup key={idx}>
-										<DropdownMenuItem>
-											<Link href={`/admin/organizations/${orgId}`}>
-												{orgId}
-											</Link>
+									<DropdownMenuGroup key={orgId}>
+										<DropdownMenuItem asChild>
+											<RouterLink
+												to="/admin/organizations/$id"
+												params={{ id: orgId }}
+											>
+												{event.organizations?.[idx]?.replace(/_/g, " ") ??
+													orgId}
+											</RouterLink>
 										</DropdownMenuItem>
 									</DropdownMenuGroup>
 								))}
@@ -195,9 +196,9 @@ function RouteComponent() {
 
 					<div className="flex flex-wrap items-center gap-2">
 						{event.organizations && event.organizations.length > 0 ? (
-							event.organizations.map((org, idx) => (
+							event.organizations.map((org) => (
 								<Badge
-									key={idx}
+									key={org}
 									variant="secondary"
 									className="uppercase tracking-wide"
 								>
@@ -217,7 +218,7 @@ function RouteComponent() {
 						<div className="relative w-full h-[600px] bg-gray-100 dark:bg-gray-800 rounded-xl overflow-hidden flex items-center justify-center">
 							<img
 								src={event.media[currentImageIndex]}
-								alt={`${event.title} - Image ${currentImageIndex + 1}`}
+								alt={`${event.title} flyer ${currentImageIndex + 1}`}
 								className="max-w-full max-h-full object-contain"
 								onError={(e) => {
 									e.currentTarget.style.display = "none";
@@ -227,6 +228,7 @@ function RouteComponent() {
 							{hasMultipleImages && (
 								<>
 									<button
+										type="button"
 										onClick={prevImage}
 										className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition-colors"
 										aria-label="Previous image"
@@ -235,6 +237,7 @@ function RouteComponent() {
 									</button>
 
 									<button
+										type="button"
 										onClick={nextImage}
 										className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition-colors"
 										aria-label="Next image"
@@ -243,9 +246,10 @@ function RouteComponent() {
 									</button>
 
 									<div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
-										{event.media.map((_, index) => (
+										{event.media.map((url, index) => (
 											<button
-												key={index}
+												type="button"
+												key={url}
 												onClick={() => setCurrentImageIndex(index)}
 												className={`h-2 rounded-full transition-all ${
 													index === currentImageIndex
@@ -455,12 +459,7 @@ function RouteComponent() {
 				</div>
 
 				{isEditMode && (
-					<div className="mt-6 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
-						<p className="text-sm text-yellow-800 dark:text-yellow-200">
-							Edit functionality coming soon. This will allow you to modify
-							event fields, update metadata, and save changes.
-						</p>
-					</div>
+					<EventEditForm event={event} onCancel={() => setIsEditMode(false)} />
 				)}
 			</div>
 		</div>
