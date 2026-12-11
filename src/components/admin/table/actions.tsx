@@ -1,139 +1,132 @@
 import { useState } from "react";
 import { type Table } from "@tanstack/react-table";
-import { Trash2, UserX, UserCheck, Mail } from "lucide-react";
-// import { toast } from 'sonner'
+import {
+	CheckCircle2,
+	Clock,
+	Instagram,
+	RotateCcw,
+	Trash2,
+	XCircle,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@/components/ui/dialog";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { DataTableBulkActions as BulkActionsToolbar } from "@/components/admin/table/bulk-actions";
-// import { UsersMultiDeleteDialog } from './users-multi-delete-dialog'
+import { useMockNotice } from "@/components/admin/shared";
+
+type Entity = "event" | "organization";
 
 type DataTableBulkActionsProps<TData> = {
 	table: Table<TData>;
+	entity: Entity;
 };
 
-const DataTableBulkActions = <TData,>({
+type Action = {
+	id: string;
+	label: string;
+	icon: typeof Trash2;
+	destructive?: boolean;
+};
+
+const ACTIONS: Record<Entity, Action[]> = {
+	organization: [
+		{ id: "approve", label: "Approve (active)", icon: CheckCircle2 },
+		{ id: "pending", label: "Mark pending", icon: Clock },
+		{ id: "reject", label: "Reject", icon: XCircle },
+		{ id: "scrape", label: "Scrape Instagram now", icon: Instagram },
+		{ id: "delete", label: "Delete", icon: Trash2, destructive: true },
+	],
+	event: [
+		{ id: "reprocess", label: "Re-run LLM extraction", icon: RotateCcw },
+		{ id: "delete", label: "Delete", icon: Trash2, destructive: true },
+	],
+};
+
+/**
+ * Bulk actions for the admin tables. Mocked for now: each action shows the
+ * request it will send. Wire to changeOrganizationStatus / deleteEvent /
+ * deleteOrganization (already exist in src/fn) and to the scraper in Part 2.
+ */
+const DataTableBulkActions = <TData extends { id: string }>({
 	table,
+	entity,
 }: DataTableBulkActionsProps<TData>) => {
-	const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+	const [confirm, setConfirm] = useState<Action | null>(null);
+	const [notice, notify] = useMockNotice();
 	const selectedRows = table.getFilteredSelectedRowModel().rows;
+	const ids = selectedRows.map((r) => r.original.id);
 
-	console.log("Selected rows for bulk actions:", selectedRows);
-
-	const handleBulkStatusChange = (status: "active" | "inactive") => {
-		const selectedUsers = selectedRows.map((row) => row.original);
-		// toast.promise(sleep(2000), {
-		//   loading: `${status === 'active' ? 'Activating' : 'Deactivating'} users...`,
-		//   success: () => {
-		//     table.resetRowSelection()
-		//     return `${status === 'active' ? 'Activated' : 'Deactivated'} ${selectedUsers.length} user${selectedUsers.length > 1 ? 's' : ''}`
-		//   },
-		//   error: `Error ${status === 'active' ? 'activating' : 'deactivating'} users`,
-		// })
-		table.resetRowSelection();
-	};
-
-	const handleBulkInvite = () => {
-		const selectedUsers = selectedRows.map((row) => row.original);
-		// toast.promise(sleep(2000), {
-		//   loading: 'Inviting users...',
-		//   success: () => {
-		//     table.resetRowSelection()
-		//     return `Invited ${selectedUsers.length} user${selectedUsers.length > 1 ? 's' : ''}`
-		//   },
-		//   error: 'Error inviting users',
-		// })
+	const run = (a: Action) => {
+		notify(`${entity}:${a.id} ${JSON.stringify({ ids })}`);
 		table.resetRowSelection();
 	};
 
 	return (
 		<>
-			<BulkActionsToolbar table={table} entityName="user">
-				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							variant="outline"
-							size="icon"
-							onClick={handleBulkInvite}
-							className="size-8"
-							aria-label="Invite selected users"
-							title="Invite selected users"
-						>
-							<Mail />
-							<span className="sr-only">Invite selected users</span>
-						</Button>
-					</TooltipTrigger>
-					<TooltipContent>
-						<p>Invite selected users</p>
-					</TooltipContent>
-				</Tooltip>
-
-				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							variant="outline"
-							size="icon"
-							onClick={() => handleBulkStatusChange("active")}
-							className="size-8"
-							aria-label="Activate selected users"
-							title="Activate selected users"
-						>
-							<UserCheck />
-							<span className="sr-only">Activate selected users</span>
-						</Button>
-					</TooltipTrigger>
-					<TooltipContent>
-						<p>Activate selected users</p>
-					</TooltipContent>
-				</Tooltip>
-
-				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							variant="outline"
-							size="icon"
-							onClick={() => handleBulkStatusChange("inactive")}
-							className="size-8"
-							aria-label="Deactivate selected users"
-							title="Deactivate selected users"
-						>
-							<UserX />
-							<span className="sr-only">Deactivate selected users</span>
-						</Button>
-					</TooltipTrigger>
-					<TooltipContent>
-						<p>Deactivate selected users</p>
-					</TooltipContent>
-				</Tooltip>
-
-				<Tooltip>
-					<TooltipTrigger asChild>
-						<Button
-							variant="destructive"
-							size="icon"
-							onClick={() => setShowDeleteConfirm(true)}
-							className="size-8"
-							aria-label="Delete selected users"
-							title="Delete selected users"
-						>
-							<Trash2 />
-							<span className="sr-only">Delete selected users</span>
-						</Button>
-					</TooltipTrigger>
-					<TooltipContent>
-						<p>Delete selected users</p>
-					</TooltipContent>
-				</Tooltip>
+			<BulkActionsToolbar table={table} entityName={entity}>
+				{ACTIONS[entity].map((a) => (
+					<Tooltip key={a.id}>
+						<TooltipTrigger asChild>
+							<Button
+								variant={a.destructive ? "destructive" : "outline"}
+								size="icon"
+								onClick={() =>
+									a.destructive || a.id === "scrape" ? setConfirm(a) : run(a)
+								}
+								className="size-8"
+								aria-label={a.label}
+							>
+								<a.icon />
+							</Button>
+						</TooltipTrigger>
+						<TooltipContent>
+							<p>{a.label}</p>
+						</TooltipContent>
+					</Tooltip>
+				))}
 			</BulkActionsToolbar>
 
-			{/* <UsersMultiDeleteDialog
-        table={table}
-        open={showDeleteConfirm}
-        onOpenChange={setShowDeleteConfirm}
-      /> */}
+			<Dialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
+				<DialogContent>
+					<DialogHeader>
+						<DialogTitle>
+							{confirm?.label} {ids.length} {entity}
+							{ids.length === 1 ? "" : "s"}?
+						</DialogTitle>
+						<DialogDescription>
+							{confirm?.destructive
+								? "This can't be undone."
+								: "This starts an Instagram scrape job for the selected organizations."}
+						</DialogDescription>
+					</DialogHeader>
+					<DialogFooter>
+						<Button variant="outline" onClick={() => setConfirm(null)}>
+							Cancel
+						</Button>
+						<Button
+							variant={confirm?.destructive ? "destructive" : "default"}
+							onClick={() => {
+								if (confirm) run(confirm);
+								setConfirm(null);
+							}}
+						>
+							{confirm?.label}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+			{notice}
 		</>
 	);
 };

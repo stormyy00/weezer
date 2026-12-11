@@ -20,16 +20,18 @@ import {
 import { useState } from "react";
 import DataTable from "@/components/admin/table/data-table";
 import DataTablePagination from "@/components/admin/table/pagination";
-import DataTableBulkActions from "@/components/admin/table//actions";
+import DataTableBulkActions from "@/components/admin/table/actions";
 import { useQuery } from "@tanstack/react-query";
-import { FILTERS } from "@/data/table/filters";
+import { ORG_FILTERS } from "@/data/table/filters";
 import { getOrganizationsAdmin } from "@/fn/organization";
 
 const Dashboard = () => {
 	// Always call the hook (React rules), but may not use the data
 	// Comment out the line below when testing with mock data to avoid API calls
 	const [rowSelection, setRowSelection] = useState({});
-	const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+	const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
+		hasInstagram: false,
+	});
 	const [sorting, setSorting] = useState<SortingState>([]);
 	const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
 	const [pagination, setPagination] = useState<PaginationState>({
@@ -38,7 +40,7 @@ const Dashboard = () => {
 	});
 
 	const { data, isLoading, error } = useQuery<Organization[]>({
-		queryKey: ["admin-users"],
+		queryKey: ["admin-organizations"],
 		queryFn: async (): Promise<Organization[]> => {
 			return await getOrganizationsAdmin();
 		},
@@ -80,13 +82,13 @@ const Dashboard = () => {
 				table={table}
 				searchPlaceholder="Filter by name..."
 				searchKey="name"
-				filters={FILTERS}
+				filters={ORG_FILTERS}
 			/>
 			<div className="overflow-hidden rounded-md border">
 				<DataTable table={table} isLoading={isLoading} isError={error} />
 			</div>
 			<DataTablePagination table={table} className="mt-auto" />
-			<DataTableBulkActions table={table} />
+			<DataTableBulkActions table={table} entity="organization" />
 		</div>
 	);
 };

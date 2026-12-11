@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ExternalLink, Edit, Share2, Check, Triangle } from "lucide-react";
+import { ExternalLink, Edit, Triangle } from "lucide-react";
+import { OrgEditForm } from "@/components/admin/edit-forms";
 import { useState, useMemo } from "react";
 import { getOrganizationById } from "@/fn/organization";
 import { getOrganizationEvents } from "@/fn/events";
@@ -89,7 +90,6 @@ function RouteComponent() {
 	const { id } = Route.useParams();
 	const { edit } = Route.useSearch();
 	const navigate = useNavigate();
-	const [copied, setCopied] = useState(false);
 	const [isEditMode, setIsEditMode] = useState(edit || false);
 
 	const { data: organization } = useSuspenseQuery({
@@ -157,14 +157,6 @@ function RouteComponent() {
 			</div>
 		);
 	}
-
-	const handleShare = () => {
-		if (typeof window !== "undefined") {
-			navigator.clipboard.writeText(window.location.href);
-			setCopied(true);
-			window.setTimeout(() => setCopied(false), 2000);
-		}
-	};
 
 	const getConfidenceBadge = (score: number | undefined) => {
 		if (score === undefined) return null;
@@ -413,12 +405,10 @@ function RouteComponent() {
 				</div>
 
 				{isEditMode && (
-					<div className="mt-6 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
-						<p className="text-sm text-yellow-800 dark:text-yellow-200">
-							Edit functionality coming soon. This will allow you to modify
-							organization fields, update metadata, and save changes.
-						</p>
-					</div>
+					<OrgEditForm
+						org={organization}
+						onCancel={() => setIsEditMode(false)}
+					/>
 				)}
 			</div>
 			<div className="grid grid-cols-2 space-y-8 h-auto">
@@ -443,7 +433,12 @@ function RouteComponent() {
 											<EventCard
 												key={event.id}
 												event={event}
-												onClick={() => {}}
+												onClick={() =>
+													navigate({
+														to: "/admin/events/$id",
+														params: { id: event.id },
+													})
+												}
 											/>
 										))}
 									</div>
@@ -474,7 +469,12 @@ function RouteComponent() {
 											<EventCard
 												key={event.id}
 												event={event}
-												onClick={() => {}}
+												onClick={() =>
+													navigate({
+														to: "/admin/events/$id",
+														params: { id: event.id },
+													})
+												}
 											/>
 										))}
 									</div>

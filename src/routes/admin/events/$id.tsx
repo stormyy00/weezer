@@ -1,4 +1,9 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	Link as RouterLink,
+	useNavigate,
+} from "@tanstack/react-router";
+import { EventEditForm } from "@/components/admin/edit-forms";
 import { z } from "zod";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import {
@@ -9,7 +14,6 @@ import {
 	MapPin,
 	Edit,
 	ChevronDownIcon,
-	Link,
 } from "lucide-react";
 import { useState } from "react";
 import { getEventById } from "@/fn/events";
@@ -48,7 +52,6 @@ function RouteComponent() {
 	const { edit } = Route.useSearch();
 	const navigate = useNavigate();
 	const [currentImageIndex, setCurrentImageIndex] = useState(0);
-	const [copied, setCopied] = useState(false);
 	const [isEditMode, setIsEditMode] = useState(edit || false);
 
 	const { data: event } = useSuspenseQuery({
@@ -81,14 +84,6 @@ function RouteComponent() {
 	const startDate = event.start_time ? new Date(event.start_time) : null;
 	const endDate = event.end_time ? new Date(event.end_time) : null;
 	const createdAt = event.created_at ? new Date(event.created_at) : null;
-
-	const handleShare = () => {
-		if (typeof window !== "undefined") {
-			navigator.clipboard.writeText(window.location.href);
-			setCopied(true);
-			window.setTimeout(() => setCopied(false), 2000);
-		}
-	};
 
 	const nextImage = () => {
 		setCurrentImageIndex((prev) => (prev + 1) % event.media.length);
@@ -145,12 +140,14 @@ function RouteComponent() {
             )}
             {copied ? "Copied" : "Share"}
           </Button> */}
-					{event.organizationIds && event.organizationIds.length > 1 ? (
+					{(event.organizationIds?.length ?? 0) <= 1 ? (
 						<Button
 							variant="outline"
+							disabled={!event.organizationIds?.length}
 							onClick={() =>
 								navigate({
-									to: `/admin/organizations/${event.organizationIds?.[0]}`,
+									to: "/admin/organizations/$id",
+									params: { id: event.organizationIds?.[0] ?? "" },
 								})
 							}
 							className="border-ucr-blue/40 text-ucr-blue hover:bg-ucr-blue/10 dark:border-ucr-gold/40 dark:text-ucr-yellow"
@@ -162,8 +159,7 @@ function RouteComponent() {
 							<DropdownMenuTrigger asChild className="w-full">
 								<Button
 									variant="outline"
-									size="icon"
-									aria-label="More Options"
+									aria-label="View organizations"
 									className="border-ucr-blue/40 text-ucr-blue hover:bg-ucr-blue/10 dark:border-ucr-gold/40 dark:text-ucr-yellow"
 								>
 									View Organization <ChevronDownIcon />
@@ -172,10 +168,14 @@ function RouteComponent() {
 							<DropdownMenuContent align="end" className="w-52">
 								{event.organizationIds?.map((orgId, idx) => (
 									<DropdownMenuGroup key={idx}>
-										<DropdownMenuItem>
-											<Link href={`/admin/organizations/${orgId}`}>
-												{orgId}
-											</Link>
+										<DropdownMenuItem asChild>
+											<RouterLink
+												to="/admin/organizations/$id"
+												params={{ id: orgId }}
+											>
+												{event.organizations?.[idx]?.replace(/_/g, " ") ??
+													orgId}
+											</RouterLink>
 										</DropdownMenuItem>
 									</DropdownMenuGroup>
 								))}
@@ -455,12 +455,7 @@ function RouteComponent() {
 				</div>
 
 				{isEditMode && (
-					<div className="mt-6 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
-						<p className="text-sm text-yellow-800 dark:text-yellow-200">
-							Edit functionality coming soon. This will allow you to modify
-							event fields, update metadata, and save changes.
-						</p>
-					</div>
+					<EventEditForm event={event} onCancel={() => setIsEditMode(false)} />
 				)}
 			</div>
 		</div>

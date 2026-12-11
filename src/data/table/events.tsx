@@ -36,7 +36,7 @@ export const generateSelect = <TData extends object>() => ({
 	enableHiding: false,
 });
 
-export const eventsColumns: ColumnDef<Events, keyof Events>[] = [
+export const eventsColumns: ColumnDef<Events, any>[] = [
 	generateSelect(),
 	{
 		accessorKey: "title",
@@ -86,6 +86,20 @@ export const eventsColumns: ColumnDef<Events, keyof Events>[] = [
 			</div>
 		),
 		enableSorting: true,
+	},
+	{
+		id: "when",
+		accessorFn: (row) =>
+			!row.startAt
+				? "tbd"
+				: row.startAt.getTime() >= Date.now()
+					? "upcoming"
+					: "past",
+		header: () => null,
+		cell: () => null,
+		filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
+		enableHiding: false,
+		enableSorting: false,
 	},
 	{
 		accessorKey: "location",

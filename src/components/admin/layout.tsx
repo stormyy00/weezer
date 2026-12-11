@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import {
 	Breadcrumb,
@@ -12,7 +13,7 @@ import { Separator } from "@/components/ui/separator";
 import DashboardSidebar from "./sidebar/sidebar";
 import { Button } from "../ui/button";
 import { Link, useLocation } from "@tanstack/react-router";
-import { Bell } from "lucide-react";
+import NotificationsBell from "./notifications-bell";
 import Search from "@/components/search";
 import { MoonIcon, SunIcon } from "../ui/icons";
 import { useTheme } from "@/hooks/use-theme";
@@ -47,8 +48,8 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
 										.join("/")}`;
 									const isLast = index === relevantSegments.length - 1;
 									return (
-										<>
-											<BreadcrumbItem key={href}>
+										<Fragment key={href}>
+											<BreadcrumbItem>
 												{isLast ? (
 													<BreadcrumbPage className="capitalize">
 														{segment}
@@ -60,17 +61,14 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
 												)}
 											</BreadcrumbItem>
 											{!isLast && <BreadcrumbSeparator />}
-										</>
+										</Fragment>
 									);
 								})}
 							</BreadcrumbList>
 						</Breadcrumb>
 						<Search />
 						<div className="flex gap-2">
-							{/* opens a notifications panel with filter between jobs + messages */}
-							<Button size="sm" variant="outline">
-								<Bell size={16} />
-							</Button>
+							<NotificationsBell />
 							<Button
 								variant="ghost"
 								onClick={() => setTheme(theme === "light" ? "dark" : "light")}
@@ -78,18 +76,20 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
 								{theme === "light" ? <SunIcon /> : <MoonIcon />}
 							</Button>
 							<Button
+								asChild
 								size="sm"
 								variant="outline"
 								className="border-ucr-blue/40 text-ucr-blue hover:bg-ucr-blue/10 dark:border-ucr-gold/40 dark:text-ucr-yellow"
 							>
-								Reports
+								<Link to="/admin/statistics">Reports</Link>
 							</Button>
 							<Button
+								asChild
 								size="sm"
 								variant="outline"
-								className="bg-ucr-blue border-ucr-blue/40 text-white hover:text-white hover:bg-ucr-blue/80 dark:border-ucr-gold/40 dark:text-ucr-black dark:bg-ucr-gold/90 dark:hover:bg-ucr-gold"
+								className="bg-ucr-blue border-ucr-blue/40 text-white hover:text-white hover:bg-ucr-blue/80 dark:border-ucr-gold/40 dark:text-black dark:bg-ucr-gold/90 dark:hover:bg-ucr-gold"
 							>
-								Check Jobs
+								<Link to="/admin/jobs">Check Jobs</Link>
 							</Button>
 						</div>
 					</div>

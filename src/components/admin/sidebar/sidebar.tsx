@@ -3,17 +3,15 @@ import {
 	SidebarHeader,
 	SidebarContent,
 	SidebarFooter,
-	SidebarTrigger,
 	SidebarMenu,
 	SidebarMenuItem,
 	useSidebar,
 } from "@/components/ui/sidebar";
-import { Calendar, User } from "lucide-react";
+import { Calendar, PanelLeft, User } from "lucide-react";
 import { TABS } from "@/data/navigation";
 import { signOut } from "@/lib/auth-client";
 
-import { useNavigate } from "@tanstack/react-router";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 
 const Sidebar = ({ pathname }: { pathname: string }) => {
 	const navigate = useNavigate();
@@ -48,13 +46,13 @@ const Sidebar = ({ pathname }: { pathname: string }) => {
 			</SidebarHeader>
 
 			<SidebarContent className="flex-1 overflow-y-auto px-3">
-				{NAVTABS.map(({ link, icon, name }, idx) => (
-					<>
-						<SidebarMenu key={idx}>
-							<SidebarMenuItem>
-								<button
-									onClick={() => navigate({ to: link })}
-									className={`w-full flex items-center py-1.5 px-3 rounded-lg transition-all duration-200 gap-2
+				<SidebarMenu>
+					{NAVTABS.map(({ link, icon, name }) => (
+						<SidebarMenuItem key={link}>
+							<Link
+								to={link}
+								title={open ? undefined : name}
+								className={`w-full flex items-center py-1.5 px-3 rounded-lg transition-all duration-200 gap-2 text-sm font-medium
                   ${
 										generalPath === link
 											? "bg-ucr-blue/60 dark:bg-[#E4ECF9]/20 text-white dark:text-ucr-yellow font-semibold"
@@ -62,33 +60,24 @@ const Sidebar = ({ pathname }: { pathname: string }) => {
 									}
                   ${!open ? "justify-center px-2" : ""}
                   `}
-								>
-									<span>{icon}</span>
-									{open && (
-										<Link
-											to={link}
-											className="flex-1 text-left text-sm font-medium"
-										>
-											{name}
-										</Link>
-									)}
-								</button>
-							</SidebarMenuItem>
-						</SidebarMenu>
-						{/* </SidebarGroupContent> */}
-						{/* </SidebarGroup> */}
-					</>
-				))}
+							>
+								<span>{icon}</span>
+								{open && <span className="flex-1 text-left">{name}</span>}
+							</Link>
+						</SidebarMenuItem>
+					))}
+				</SidebarMenu>
 			</SidebarContent>
 
 			<SidebarFooter className="px-3 py-3 flex flex-col gap-2">
 				<button
+					type="button"
 					onClick={toggleSidebar}
 					className={`flex items-center py-2 rounded-lg text-white/90  hover:text-white dark:hover:ucr-yellow hover:bg-white/10 dark:hover:bg-[#E4ECF9]/10 transition-all duration-200 text-sm font-medium ${
 						open ? "justify-start gap-3 px-3" : "justify-center px-2"
 					}`}
 				>
-					<SidebarTrigger className="text-white p-0 h-5 w-5" />
+					<PanelLeft className="text-white p-0 h-5 w-5" />
 					{open && <span>Collapse Sidebar</span>}
 				</button>
 				<button
