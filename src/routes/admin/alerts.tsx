@@ -1,7 +1,20 @@
-import { useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Bell, CheckCheck, Mail, MessageSquare } from "lucide-react";
+import { useMemo, useState } from "react";
 import { z } from "zod";
-import { CheckCheck, Mail, MessageSquare, Bell } from "lucide-react";
+import { EntityLink } from "@/components/admin/entity-link";
+import {
+	FilterPills,
+	formatDateTime,
+	KeyValue,
+	MockBanner,
+	PageHeader,
+	Section,
+	SeverityBadge,
+	SeverityDot,
+	timeAgo,
+	useMockNotice,
+} from "@/components/admin/shared";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -12,27 +25,14 @@ import {
 	SheetTitle,
 } from "@/components/ui/sheet";
 import {
-	FilterPills,
-	KeyValue,
-	MockBanner,
-	PageHeader,
-	Section,
-	SeverityBadge,
-	SeverityDot,
-	formatDateTime,
-	timeAgo,
-	useMockNotice,
-} from "@/components/admin/shared";
-import { EntityLink } from "@/components/admin/entity-link";
-import {
 	ALERT_KIND_LABELS,
-	MOCK_ALERTS,
-	MOCK_NOTIFICATION_RULES,
-	getMockJob,
-	JOB_TYPE_LABELS,
 	type Alert,
 	type AlertChannel,
 	type AlertSeverity,
+	getMockJob,
+	JOB_TYPE_LABELS,
+	MOCK_ALERTS,
+	MOCK_NOTIFICATION_RULES,
 } from "@/data/mock/admin";
 import { cn } from "@/lib/utils";
 
@@ -262,11 +262,11 @@ const AlertDetail = ({ alert: a }: { alert: Alert }) => {
 			</SheetHeader>
 			<div className="flex flex-col gap-6 px-4 pb-6">
 				<KeyValue
-					rows={[
-						["When", formatDateTime(a.at)],
-						["Sent via", a.channels.map((c) => channelLabel[c]).join(", ")],
-						["Alert id", <span className="font-mono">{a.id}</span>],
-					]}
+					rows={{
+						When: formatDateTime(a.at),
+						"Sent via": a.channels.map((c) => channelLabel[c]).join(", "),
+						"Alert id": <span className="font-mono">{a.id}</span>,
+					}}
 				/>
 				<div className="flex flex-col gap-2">
 					<div className="text-sm font-semibold">Related</div>
@@ -307,12 +307,12 @@ const AlertDetail = ({ alert: a }: { alert: Alert }) => {
 					<div className="rounded-lg border p-3 text-sm">
 						<div className="font-semibold mb-2">Job snapshot</div>
 						<KeyValue
-							rows={[
-								["Status", job.status],
-								["Posts", job.counts.postsFetched || job.counts.postsProcessed],
-								["Events created", job.counts.eventsCreated],
-								["Errors", job.counts.errors],
-							]}
+							rows={{
+								Status: job.status,
+								Posts: job.counts.postsFetched || job.counts.postsProcessed,
+								"Events created": job.counts.eventsCreated,
+								Errors: job.counts.errors,
+							}}
 						/>
 						{job.errorSummary && (
 							<p className="mt-2 font-mono text-xs text-muted-foreground">

@@ -9,7 +9,8 @@ import {
 	MessageCircle,
 	Workflow,
 } from "lucide-react";
-import { JSX } from "react";
+import type { JSX } from "react";
+
 interface Tab {
 	name: string;
 	link: string;

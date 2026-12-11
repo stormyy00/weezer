@@ -1,18 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ExternalLink, RotateCcw, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { EntityLink } from "@/components/admin/entity-link";
 import {
+	formatDateTime,
 	KeyValue,
 	MockBanner,
 	PageHeader,
 	PostStatusBadge,
 	Section,
 	ToneBadge,
-	formatDateTime,
 	timeAgo,
 	useMockNotice,
 } from "@/components/admin/shared";
-import { EntityLink } from "@/components/admin/entity-link";
+import { Button } from "@/components/ui/button";
 import { getMockRawPost } from "@/data/mock/admin";
 
 export const Route = createFileRoute("/admin/raw-posts/$id")({
@@ -81,12 +81,15 @@ function RouteComponent() {
 							{post.caption}
 						</p>
 						<div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
-							{Array.from({ length: post.mediaCount }).map((_, i) => (
+							{Array.from(
+								{ length: post.mediaCount },
+								(_, i) => `Image ${i + 1}`,
+							).map((name) => (
 								<div
-									key={i}
+									key={name}
 									className="flex aspect-square items-center justify-center rounded-md bg-muted text-xs text-muted-foreground"
 								>
-									Image {i + 1}
+									{name}
 								</div>
 							))}
 						</div>
@@ -137,40 +140,30 @@ function RouteComponent() {
 
 				<Section title="Processing">
 					<KeyValue
-						rows={[
-							["Status", <PostStatusBadge status={post.status} />],
-							["Attempts", post.attempts],
-							[
-								"Retry after",
-								post.retryAfter
-									? `${formatDateTime(post.retryAfter)} (${timeAgo(post.retryAfter)})`
-									: "—",
-							],
-							[
-								"Organization",
+						rows={{
+							Status: <PostStatusBadge status={post.status} />,
+							Attempts: post.attempts,
+							"Retry after": post.retryAfter
+								? `${formatDateTime(post.retryAfter)} (${timeAgo(post.retryAfter)})`
+								: "—",
+							Organization: (
 								<EntityLink kind="organization" id={post.orgId}>
 									{post.orgName}
-								</EntityLink>,
-							],
-							["Handle", `@${post.handle}`],
-							[
-								"Ingested by",
-								post.jobId ? (
-									<EntityLink kind="job" id={post.jobId}>
-										<span className="font-mono">{post.jobId}</span>
-									</EntityLink>
-								) : (
-									"—"
-								),
-							],
-							["Posted", formatDateTime(post.postedAt)],
-							["Ingested", formatDateTime(post.createdAt)],
-							[
-								"Media",
-								`${post.mediaCount} file${post.mediaCount === 1 ? "" : "s"}`,
-							],
-							["Post id", <span className="font-mono">{post.id}</span>],
-						]}
+								</EntityLink>
+							),
+							Handle: `@${post.handle}`,
+							"Ingested by": post.jobId ? (
+								<EntityLink kind="job" id={post.jobId}>
+									<span className="font-mono">{post.jobId}</span>
+								</EntityLink>
+							) : (
+								"—"
+							),
+							Posted: formatDateTime(post.postedAt),
+							Ingested: formatDateTime(post.createdAt),
+							Media: `${post.mediaCount} file${post.mediaCount === 1 ? "" : "s"}`,
+							"Post id": <span className="font-mono">{post.id}</span>,
+						}}
 					/>
 				</Section>
 			</div>

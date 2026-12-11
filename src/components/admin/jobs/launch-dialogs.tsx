@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
 import { AlertTriangle, Bot, Globe, Instagram, RotateCcw } from "lucide-react";
+import { type ReactNode, useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -77,21 +77,25 @@ const CheckRow = ({
 	onChange: (v: boolean) => void;
 	label: string;
 	hint?: string;
-}) => (
-	<label className="flex items-start gap-2 text-sm cursor-pointer">
-		<Checkbox
-			checked={checked}
-			onCheckedChange={(v) => onChange(!!v)}
-			className="mt-0.5"
-		/>
-		<span>
-			{label}
-			{hint && (
-				<span className="block text-xs text-muted-foreground">{hint}</span>
-			)}
-		</span>
-	</label>
-);
+}) => {
+	const id = useId();
+	return (
+		<div className="flex items-start gap-2 text-sm">
+			<Checkbox
+				id={id}
+				checked={checked}
+				onCheckedChange={(v) => onChange(!!v)}
+				className="mt-0.5"
+			/>
+			<label htmlFor={id} className="cursor-pointer">
+				{label}
+				{hint && (
+					<span className="block text-xs text-muted-foreground">{hint}</span>
+				)}
+			</label>
+		</div>
+	);
+};
 
 // ============================================
 // Instagram

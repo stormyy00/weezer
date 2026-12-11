@@ -1,11 +1,11 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
+import { useMockNotice } from "@/components/admin/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useMockNotice } from "@/components/admin/shared";
-import type { RawEvent } from "@/types/events";
 import type { OrganizationRecord } from "@/fn/organization";
+import type { RawEvent } from "@/types/events";
 
 /**
  * Edit forms for the admin detail pages. UI only for now: Save shows the

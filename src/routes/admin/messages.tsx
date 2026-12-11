@@ -1,22 +1,22 @@
-import { useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { z } from "zod";
 import { Archive, CheckCircle2, Mail } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { useMemo, useState } from "react";
+import { z } from "zod";
 import {
 	FeedbackStatusBadge,
 	FilterPills,
+	formatDateTime,
 	KeyValue,
 	MockBanner,
 	PageHeader,
-	formatDateTime,
 	timeAgo,
 	useMockNotice,
 } from "@/components/admin/shared";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import {
-	MOCK_FEEDBACK,
 	type FeedbackStatus,
+	MOCK_FEEDBACK,
 	type MockFeedback,
 } from "@/data/mock/admin";
 import { cn } from "@/lib/utils";
@@ -154,18 +154,15 @@ function RouteComponent() {
 								{selected.message}
 							</p>
 							<KeyValue
-								rows={[
-									[
-										"Email",
+								rows={{
+									Email:
 										selected.email ??
-											(selected.isAnonymous ? "Anonymous" : "—"),
-									],
-									["Organization", selected.organizationName ?? "—"],
-									[
-										"Message id",
-										<span className="font-mono">{selected.id}</span>,
-									],
-								]}
+										(selected.isAnonymous ? "Anonymous" : "—"),
+									Organization: selected.organizationName ?? "—",
+									"Message id": (
+										<span className="font-mono">{selected.id}</span>
+									),
+								}}
 							/>
 							<div className="flex flex-wrap gap-2">
 								<Button

@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { type Row } from "@tanstack/react-table";
-import { MoreHorizontal, Trash2 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
+import type { Row } from "@tanstack/react-table";
+import { MoreHorizontal, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { useMockNotice } from "@/components/admin/shared";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -19,7 +20,6 @@ import {
 	DropdownMenuShortcut,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useMockNotice } from "@/components/admin/shared";
 
 type DataTableRowActionsProps<TData> = {
 	row: Row<TData>;
@@ -33,7 +33,12 @@ export function DataTableRowActions<TData>({
 	detailRoute,
 }: DataTableRowActionsProps<TData>) {
 	const navigate = useNavigate();
-	const data = row.original as any;
+	const data = row.original as {
+		id: string;
+		title?: string;
+		name?: string;
+		instagramHandle?: string;
+	};
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const [notice, notify] = useMockNotice();
 	const label = data.title ?? data.name ?? data.id;

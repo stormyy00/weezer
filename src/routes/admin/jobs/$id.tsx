@@ -1,9 +1,11 @@
-import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, Copy, RotateCcw, Square } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { EntityLink } from "@/components/admin/entity-link";
 import {
 	FilterPills,
+	formatDateTime,
+	formatDuration,
 	JobStatusBadge,
 	KeyValue,
 	MockBanner,
@@ -12,17 +14,15 @@ import {
 	Section,
 	StatCard,
 	ToneBadge,
-	formatDateTime,
-	formatDuration,
 	useMockNotice,
 } from "@/components/admin/shared";
-import { EntityLink } from "@/components/admin/entity-link";
+import { Button } from "@/components/ui/button";
 import {
-	JOB_TYPE_LABELS,
-	MOCK_ALERTS,
 	getMockJob,
+	JOB_TYPE_LABELS,
 	type JobItemKind,
 	type JobLogLevel,
+	MOCK_ALERTS,
 } from "@/data/mock/admin";
 import { cn } from "@/lib/utils";
 
@@ -86,29 +86,27 @@ function RouteComponent() {
 				title={JOB_TYPE_LABELS[job.type]}
 				description={`${job.id} · ${job.trigger === "manual" ? `started by ${job.triggeredBy}` : "scheduled run"} · ${formatDateTime(job.startedAt)}`}
 				actions={
-					<>
-						{isActive ? (
-							<Button
-								variant="destructive"
-								size="sm"
-								onClick={() => notify(`POST /api/jobs/${job.id}/cancel`)}
-							>
-								<Square /> Cancel job
-							</Button>
-						) : (
-							<Button
-								variant="outline"
-								size="sm"
-								onClick={() =>
-									notify(
-										`POST /api/jobs ${JSON.stringify({ type: job.type, params: job.params })}`,
-									)
-								}
-							>
-								<RotateCcw /> Run again with same params
-							</Button>
-						)}
-					</>
+					isActive ? (
+						<Button
+							variant="destructive"
+							size="sm"
+							onClick={() => notify(`POST /api/jobs/${job.id}/cancel`)}
+						>
+							<Square /> Cancel job
+						</Button>
+					) : (
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={() =>
+								notify(
+									`POST /api/jobs ${JSON.stringify({ type: job.type, params: job.params })}`,
+								)
+							}
+						>
+							<RotateCcw /> Run again with same params
+						</Button>
+					)
 				}
 			/>
 			<MockBanner />
@@ -276,8 +274,8 @@ function RouteComponent() {
 						}
 					>
 						<ol className="flex flex-col gap-1 rounded-md bg-neutral-950 p-3 font-mono text-xs text-neutral-200">
-							{logs.map((l, idx) => (
-								<li key={idx} className="flex gap-3">
+							{logs.map((l) => (
+								<li key={`${l.at}-${l.message}`} className="flex gap-3">
 									<span className="text-neutral-500 shrink-0">
 										{new Date(l.at).toLocaleTimeString("en-US", {
 											timeZone: "America/Los_Angeles",
@@ -309,19 +307,19 @@ function RouteComponent() {
 				<div className="flex flex-col gap-6">
 					<Section title="Run details">
 						<KeyValue
-							rows={[
-								["Job id", <span className="font-mono">{job.id}</span>],
-								["Type", JOB_TYPE_LABELS[job.type]],
-								["Trigger", <span className="capitalize">{job.trigger}</span>],
-								["Started by", job.triggeredBy ?? "Scheduler"],
-								["Queued", formatDateTime(job.createdAt)],
-								["Started", formatDateTime(job.startedAt)],
-								["Finished", formatDateTime(job.finishedAt)],
-								["Duration", formatDuration(job.startedAt, job.finishedAt)],
-								["Worker", job.worker.host],
-								["Version", job.worker.version],
-								["LLM model", job.worker.llmModel ?? "—"],
-							]}
+							rows={{
+								"Job id": <span className="font-mono">{job.id}</span>,
+								Type: JOB_TYPE_LABELS[job.type],
+								Trigger: <span className="capitalize">{job.trigger}</span>,
+								"Started by": job.triggeredBy ?? "Scheduler",
+								Queued: formatDateTime(job.createdAt),
+								Started: formatDateTime(job.startedAt),
+								Finished: formatDateTime(job.finishedAt),
+								Duration: formatDuration(job.startedAt, job.finishedAt),
+								Worker: job.worker.host,
+								Version: job.worker.version,
+								"LLM model": job.worker.llmModel ?? "—",
+							}}
 						/>
 					</Section>
 					<Section

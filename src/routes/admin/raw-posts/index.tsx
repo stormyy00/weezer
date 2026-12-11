@@ -1,20 +1,20 @@
-import { useMemo, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { RotateCcw } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import { useMemo, useState } from "react";
+import { EntityLink } from "@/components/admin/entity-link";
 import {
 	FilterPills,
+	formatDateTime,
 	MockBanner,
 	PageHeader,
 	PostStatusBadge,
 	ToneBadge,
-	formatDateTime,
 	timeAgo,
 	useMockNotice,
 } from "@/components/admin/shared";
-import { EntityLink } from "@/components/admin/entity-link";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { MOCK_RAW_POSTS, type RawPostStatus } from "@/data/mock/admin";
 
 export const Route = createFileRoute("/admin/raw-posts/")({
@@ -24,7 +24,6 @@ export const Route = createFileRoute("/admin/raw-posts/")({
 type Filter = "all" | RawPostStatus;
 
 function RouteComponent() {
-	const navigate = useNavigate();
 	const [filter, setFilter] = useState<Filter>("all");
 	const [q, setQ] = useState("");
 	const [selected, setSelected] = useState<string[]>([]);
@@ -127,17 +126,8 @@ function RouteComponent() {
 					</thead>
 					<tbody className="divide-y">
 						{rows.map((p) => (
-							<tr
-								key={p.id}
-								className="cursor-pointer hover:bg-muted/50"
-								onClick={() =>
-									navigate({ to: "/admin/raw-posts/$id", params: { id: p.id } })
-								}
-							>
-								<td
-									className="px-3 py-2.5"
-									onClick={(e) => e.stopPropagation()}
-								>
+							<tr key={p.id} className="hover:bg-muted/50">
+								<td className="px-3 py-2.5">
 									<Checkbox
 										checked={selected.includes(p.id)}
 										onCheckedChange={(v) => toggle(p.id, !!v)}
@@ -145,17 +135,20 @@ function RouteComponent() {
 									/>
 								</td>
 								<td className="max-w-sm px-3 py-2.5">
-									<div className="truncate">{p.caption}</div>
+									<Link
+										to="/admin/raw-posts/$id"
+										params={{ id: p.id }}
+										className="block truncate hover:underline"
+									>
+										{p.caption}
+									</Link>
 									{p.errorMessage && (
 										<div className="truncate text-xs text-red-600 dark:text-red-400">
 											{p.errorMessage}
 										</div>
 									)}
 								</td>
-								<td
-									className="px-3 py-2.5"
-									onClick={(e) => e.stopPropagation()}
-								>
+								<td className="px-3 py-2.5">
 									<EntityLink kind="organization" id={p.orgId}>
 										{p.orgName}
 									</EntityLink>
@@ -184,10 +177,7 @@ function RouteComponent() {
 								>
 									{timeAgo(p.postedAt)}
 								</td>
-								<td
-									className="px-3 py-2.5"
-									onClick={(e) => e.stopPropagation()}
-								>
+								<td className="px-3 py-2.5">
 									{p.jobId ? (
 										<EntityLink kind="job" id={p.jobId}>
 											<span className="font-mono text-xs">{p.jobId}</span>

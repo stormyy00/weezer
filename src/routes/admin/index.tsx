@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
+import { EntityLink } from "@/components/admin/entity-link";
 import {
+	formatDuration,
 	JobStatusBadge,
 	MockBanner,
 	PageHeader,
@@ -8,10 +9,9 @@ import {
 	Section,
 	SeverityDot,
 	StatCard,
-	formatDuration,
 	timeAgo,
 } from "@/components/admin/shared";
-import { EntityLink } from "@/components/admin/entity-link";
+import { Button } from "@/components/ui/button";
 import {
 	JOB_TYPE_LABELS,
 	MOCK_ALERTS,

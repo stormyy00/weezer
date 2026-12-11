@@ -1,5 +1,6 @@
-import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { EntityLink } from "@/components/admin/entity-link";
 import {
 	FilterPills,
 	MockBanner,
@@ -7,13 +8,12 @@ import {
 	Section,
 	StatCard,
 } from "@/components/admin/shared";
-import { EntityLink } from "@/components/admin/entity-link";
 import {
+	type DailyStat,
 	MOCK_DAILY_STATS,
 	MOCK_MOST_SHARED_EVENTS,
 	MOCK_MOST_VIEWED_ORGS,
 	MOCK_TOP_PROFILES,
-	type DailyStat,
 } from "@/data/mock/admin";
 
 export const Route = createFileRoute("/admin/statistics")({
@@ -59,17 +59,18 @@ const BarChart = ({
 					`Max ${max} ${unit}/day`
 				)}
 			</div>
-			<div
-				className="relative flex h-40 items-end gap-[2px] border-b border-border"
-				onMouseLeave={() => setHover(null)}
-			>
+			<div className="relative flex h-40 items-end gap-[2px] border-b border-border">
 				{data.map((d, i) => {
 					const v = value(d);
 					return (
-						<div
+						<button
+							type="button"
 							key={d.date}
-							className="flex h-full flex-1 items-end cursor-default"
+							className="flex h-full flex-1 items-end cursor-default focus-visible:outline-2 focus-visible:outline-ring"
 							onMouseEnter={() => setHover(i)}
+							onMouseLeave={() => setHover(null)}
+							onFocus={() => setHover(i)}
+							onBlur={() => setHover(null)}
 							aria-label={`${dayLabel(d.date)}: ${v} ${unit}`}
 						>
 							<div
@@ -78,7 +79,7 @@ const BarChart = ({
 								} ${hover !== null && hover !== i ? "opacity-40" : ""}`}
 								style={{ height: `${(v / max) * 100}%`, minHeight: v ? 2 : 0 }}
 							/>
-						</div>
+						</button>
 					);
 				})}
 			</div>

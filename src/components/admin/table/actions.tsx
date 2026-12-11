@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { type Table } from "@tanstack/react-table";
+import type { Table } from "@tanstack/react-table";
 import {
 	CheckCircle2,
 	Clock,
@@ -8,6 +7,9 @@ import {
 	Trash2,
 	XCircle,
 } from "lucide-react";
+import { useState } from "react";
+import { useMockNotice } from "@/components/admin/shared";
+import { DataTableBulkActions as BulkActionsToolbar } from "@/components/admin/table/bulk-actions";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -22,8 +24,6 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { DataTableBulkActions as BulkActionsToolbar } from "@/components/admin/table/bulk-actions";
-import { useMockNotice } from "@/components/admin/shared";
 
 type Entity = "event" | "organization";
 

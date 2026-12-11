@@ -1,15 +1,15 @@
-import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { FlaskConical } from "lucide-react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 import {
-	MOCK_NOW,
 	type AlertSeverity,
 	type FeedbackStatus,
 	type JobStatus,
+	MOCK_NOW,
 	type RawPostStatus,
 } from "@/data/mock/admin";
+import { cn } from "@/lib/utils";
 
 // ============================================
 // Formatting helpers
@@ -255,13 +255,9 @@ export const Section = ({
 	</section>
 );
 
-export const KeyValue = ({
-	rows,
-}: {
-	rows: [label: string, value: ReactNode][];
-}) => (
+export const KeyValue = ({ rows }: { rows: Record<string, ReactNode> }) => (
 	<dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
-		{rows.map(([k, v]) => (
+		{Object.entries(rows).map(([k, v]) => (
 			<div key={k} className="contents">
 				<dt className="text-muted-foreground">{k}</dt>
 				<dd className="min-w-0 break-words">{v}</dd>
@@ -346,15 +342,12 @@ export const useMockNotice = () => {
 		return () => clearTimeout(t);
 	}, [msg]);
 	const node = msg ? (
-		<div
-			role="status"
-			className="fixed bottom-6 right-6 z-50 max-w-md rounded-lg border bg-background p-3 text-sm shadow-xl"
-		>
+		<output className="fixed bottom-6 right-6 z-50 block max-w-md rounded-lg border bg-background p-3 text-sm shadow-xl">
 			<div className="font-semibold">Not wired yet (mock)</div>
 			<div className="mt-1 font-mono text-xs text-muted-foreground break-all">
 				{msg}
 			</div>
-		</div>
+		</output>
 	) : null;
 	return [node, setMsg] as const;
 };
