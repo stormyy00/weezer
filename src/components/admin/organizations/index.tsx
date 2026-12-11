@@ -1,6 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
 import {
-	type SortingState,
-	type VisibilityState,
 	type ColumnFiltersState,
 	getCoreRowModel,
 	getFacetedRowModel,
@@ -8,22 +7,23 @@ import {
 	getFilteredRowModel,
 	getPaginationRowModel,
 	getSortedRowModel,
+	type PaginationState,
+	type SortingState,
 	useReactTable,
-	PaginationState,
+	type VisibilityState,
 } from "@tanstack/react-table";
-import { cn } from "@/lib/utils";
-import DataTableToolbar from "@/components/admin/table/toolbar";
-import {
-	organizationColumns,
-	type Organization,
-} from "@/data/table/organization";
 import { useState } from "react";
+import DataTableBulkActions from "@/components/admin/table/actions";
 import DataTable from "@/components/admin/table/data-table";
 import DataTablePagination from "@/components/admin/table/pagination";
-import DataTableBulkActions from "@/components/admin/table/actions";
-import { useQuery } from "@tanstack/react-query";
+import DataTableToolbar from "@/components/admin/table/toolbar";
 import { ORG_FILTERS } from "@/data/table/filters";
+import {
+	type Organization,
+	organizationColumns,
+} from "@/data/table/organization";
 import { getOrganizationsAdmin } from "@/fn/organization";
+import { cn } from "@/lib/utils";
 
 const Dashboard = () => {
 	// Always call the hook (React rules), but may not use the data

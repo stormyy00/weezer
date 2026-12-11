@@ -1,6 +1,6 @@
-import { CellContext, Row, Table, type ColumnDef } from "@tanstack/react-table";
-import { Checkbox } from "@/components/ui/checkbox";
+import type { CellContext, ColumnDef, Row, Table } from "@tanstack/react-table";
 import { DataTableRowActions } from "@/components/admin/table/data-row-actions";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export type Events = {
 	id: string;

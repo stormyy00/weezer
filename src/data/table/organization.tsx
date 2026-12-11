@@ -1,7 +1,7 @@
-import { CellContext, Row, Table, type ColumnDef } from "@tanstack/react-table";
-import { Checkbox } from "@/components/ui/checkbox";
-import { DataTableRowActions } from "@/components/admin/table/data-row-actions";
+import type { CellContext, ColumnDef, Row, Table } from "@tanstack/react-table";
 import { OrgStatusBadge } from "@/components/admin/shared";
+import { DataTableRowActions } from "@/components/admin/table/data-row-actions";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export type Organization = {
 	id: string;

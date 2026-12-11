@@ -1,5 +1,6 @@
+import { Link, useLocation } from "@tanstack/react-router";
 import { Fragment } from "react";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
+import Search from "@/components/search";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -8,15 +9,13 @@ import {
 	BreadcrumbPage,
 	BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-
 import { Separator } from "@/components/ui/separator";
-import DashboardSidebar from "./sidebar/sidebar";
-import { Button } from "../ui/button";
-import { Link, useLocation } from "@tanstack/react-router";
-import NotificationsBell from "./notifications-bell";
-import Search from "@/components/search";
-import { MoonIcon, SunIcon } from "../ui/icons";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { useTheme } from "@/hooks/use-theme";
+import { Button } from "../ui/button";
+import { MoonIcon, SunIcon } from "../ui/icons";
+import NotificationsBell from "./notifications-bell";
+import DashboardSidebar from "./sidebar/sidebar";
 
 const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
 	const { pathname } = useLocation();

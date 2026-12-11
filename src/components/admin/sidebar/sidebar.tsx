@@ -1,17 +1,16 @@
+import { Link, useNavigate } from "@tanstack/react-router";
+import { Calendar, PanelLeft, User } from "lucide-react";
 import {
 	Sidebar as SidebarComponent,
-	SidebarHeader,
 	SidebarContent,
 	SidebarFooter,
+	SidebarHeader,
 	SidebarMenu,
 	SidebarMenuItem,
 	useSidebar,
 } from "@/components/ui/sidebar";
-import { Calendar, PanelLeft, User } from "lucide-react";
 import { TABS } from "@/data/navigation";
 import { signOut } from "@/lib/auth-client";
-
-import { Link, useNavigate } from "@tanstack/react-router";
 
 const Sidebar = ({ pathname }: { pathname: string }) => {
 	const navigate = useNavigate();
@@ -81,6 +80,7 @@ const Sidebar = ({ pathname }: { pathname: string }) => {
 					{open && <span>Collapse Sidebar</span>}
 				</button>
 				<button
+					type="button"
 					onClick={async () => {
 						await signOut();
 						navigate({ to: "/" });

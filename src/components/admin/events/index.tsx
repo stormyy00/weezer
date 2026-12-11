@@ -1,6 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
 import {
-	type SortingState,
-	type VisibilityState,
 	type ColumnFiltersState,
 	getCoreRowModel,
 	getFacetedRowModel,
@@ -8,19 +7,20 @@ import {
 	getFilteredRowModel,
 	getPaginationRowModel,
 	getSortedRowModel,
+	type PaginationState,
+	type SortingState,
 	useReactTable,
-	PaginationState,
+	type VisibilityState,
 } from "@tanstack/react-table";
-import { cn } from "@/lib/utils";
-import DataTableToolbar from "@/components/admin/table/toolbar";
-import { eventsColumns, type Events } from "@/data/table/events";
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
+import DataTableBulkActions from "@/components/admin/table/actions";
 import DataTable from "@/components/admin/table/data-table";
 import DataTablePagination from "@/components/admin/table/pagination";
-import DataTableBulkActions from "@/components/admin/table/actions";
-import { useQuery } from "@tanstack/react-query";
+import DataTableToolbar from "@/components/admin/table/toolbar";
+import { type Events, eventsColumns } from "@/data/table/events";
 import { EVENT_FILTERS } from "@/data/table/filters";
 import { getEventsAdmin } from "@/fn/events";
+import { cn } from "@/lib/utils";
 import type { RawEvent } from "@/types/events";
 
 const Dashboard = () => {

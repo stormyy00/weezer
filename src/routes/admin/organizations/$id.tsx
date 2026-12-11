@@ -1,20 +1,20 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { z } from "zod";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ExternalLink, Edit, Triangle } from "lucide-react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { Edit, ExternalLink, Triangle } from "lucide-react";
+import { useMemo, useState } from "react";
+import { z } from "zod";
 import { OrgEditForm } from "@/components/admin/edit-forms";
-import { useState, useMemo } from "react";
-import { getOrganizationById } from "@/fn/organization";
-import { getOrganizationEvents } from "@/fn/events";
+import EventCard from "@/components/events/event-card";
+import loading from "@/components/loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import loading from "@/components/loading";
 import { SOCIALS } from "@/data/socials";
+import { getOrganizationEvents } from "@/fn/events";
+import { getOrganizationById } from "@/fn/organization";
 import { parseEventDate } from "@/lib/date-utils";
 import { normalizeEvent } from "@/lib/event-normalizer";
 import type { NormalizedEvent } from "@/types/events";
-import EventCard from "@/components/events/event-card";
 
 const searchSchema = z.object({
 	edit: z.boolean().optional(),
@@ -193,6 +193,7 @@ function RouteComponent() {
 		<div className="w-full max-w-7xl mx-auto py-8 px-4">
 			<div className="flex justify-between items-center mb-6">
 				<button
+					type="button"
 					onClick={() => navigate({ to: "/admin/organizations" })}
 					className="cursor-pointer text-ucr-blue dark:text-ucr-yellow hover:brightness-95 font-semibold flex items-center gap-2"
 				>
