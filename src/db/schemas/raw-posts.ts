@@ -39,6 +39,8 @@ export const rawPosts = pgTable("raw_posts", {
 	processing_started_at: timestamp("processing_started_at"),
 	processing_completed_at: timestamp("processing_completed_at"),
 	retry_after: timestamp("retry_after"),
+	// Scraper job that fetched this post (scrape_jobs.id)
+	jobId: uuid("job_id"),
 });
 
 export const rawPostsRelations = relations(rawPosts, ({ one }) => ({
