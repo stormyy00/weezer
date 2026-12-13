@@ -1,23 +1,25 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { RotateCcw } from "lucide-react";
-import { EntityLink } from "@/components/admin/entity-link";
 import {
+	errorText,
 	formatDateTime,
-	MockBanner,
 	PageHeader,
 	PostStatusBadge,
 	Section,
 	StatCard,
 	timeAgo,
-	useMockNotice,
+	useNotice,
 } from "@/components/admin/shared";
 import { Button } from "@/components/ui/button";
+import type { RawPostStatus } from "@/data/mock/admin";
 import {
-	MOCK_QUEUE_STATS,
-	MOCK_RAW_POSTS,
-	type MockRawPost,
-	type RawPostStatus,
-} from "@/data/mock/admin";
+	getQueueStats,
+	getStuckPosts,
+	launchJob,
+	resetPost,
+	type StuckPost,
+} from "@/fn/jobs";
 
 export const Route = createFileRoute("/admin/queue")({
 	component: RouteComponent,
@@ -39,11 +41,48 @@ const COLORS: Record<RawPostStatus, string> = {
 };
 
 function RouteComponent() {
-	const [notice, notify] = useMockNotice();
-	const s = MOCK_QUEUE_STATS;
-	const total = ORDER.reduce((n, k) => n + s[k], 0);
-	const failed = MOCK_RAW_POSTS.filter((p) => p.status === "failed");
-	const limited = MOCK_RAW_POSTS.filter((p) => p.status === "rate_limited");
+	const [notice, notify] = useNotice();
+	const navigate = useNavigate();
+	const qc = useQueryClient();
+	const statsQuery = useQuery({
+		queryKey: ["admin-queue-stats"],
+		queryFn: () => getQueueStats(),
+		refetchInterval: 15_000,
+	});
+	const stuck =
+		useQuery({
+			queryKey: ["admin-stuck-posts"],
+			queryFn: () => getStuckPosts(),
+			refetchInterval: 15_000,
+		}).data ?? [];
+	const retry = useMutation({
+		mutationFn: () => launchJob({ data: { type: "retry", params: {} } }),
+		onSuccess: ({ id }) => navigate({ to: "/admin/jobs/$id", params: { id } }),
+		onError: (e) => notify(errorText(e), true),
+	});
+	const reset = useMutation({
+		mutationFn: (id: string) => resetPost({ data: { id } }),
+		onSuccess: () => {
+			notify("Post moved back to pending");
+			qc.invalidateQueries({ queryKey: ["admin-stuck-posts"] });
+			qc.invalidateQueries({ queryKey: ["admin-queue-stats"] });
+		},
+		onError: (e) => notify(errorText(e), true),
+	});
+
+	const s = statsQuery.data;
+	if (!s) {
+		return (
+			<div className="p-6 text-muted-foreground">
+				{statsQuery.error
+					? `Could not load the queue: ${errorText(statsQuery.error)}`
+					: "Loading queue…"}
+			</div>
+		);
+	}
+	const total = ORDER.reduce((n, k) => n + s[k], 0) || 1;
+	const failed = stuck.filter((p) => p.status === "failed");
+	const limited = stuck.filter((p) => p.status === "rate_limited");
 
 	return (
 		<div className="flex flex-col gap-6 p-4 md:p-6">
@@ -55,7 +94,8 @@ function RouteComponent() {
 						<Button
 							variant="outline"
 							size="sm"
-							onClick={() => notify("POST /api/queue/retry")}
+							disabled={retry.isPending}
+							onClick={() => retry.mutate()}
 						>
 							<RotateCcw /> Retry failed + rate limited
 						</Button>
@@ -69,7 +109,6 @@ function RouteComponent() {
 					</>
 				}
 			/>
-			<MockBanner note="Maps to the scraper's existing /api/queue/* endpoints." />
 
 			<div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
 				<StatCard
@@ -87,8 +126,8 @@ function RouteComponent() {
 				<StatCard label="Rate limited" value={s.rate_limited} t="amber" />
 				<StatCard
 					label="Avg processing"
-					value={`${s.avgProcessingSec}s`}
-					sub="per post"
+					value={s.avgProcessingSec ? `${s.avgProcessingSec.toFixed(1)}s` : "—"}
+					sub="per post, last 7 days"
 				/>
 			</div>
 
@@ -120,12 +159,12 @@ function RouteComponent() {
 				<StuckTable
 					title="Failed"
 					posts={failed}
-					onReset={(id) => notify(`POST /api/queue/reset/${id}`)}
+					onReset={(id) => reset.mutate(id)}
 				/>
 				<StuckTable
 					title="Rate limited"
 					posts={limited}
-					onReset={(id) => notify(`POST /api/queue/reset/${id}`)}
+					onReset={(id) => reset.mutate(id)}
 				/>
 			</div>
 			{notice}
@@ -139,7 +178,7 @@ const StuckTable = ({
 	onReset,
 }: {
 	title: string;
-	posts: MockRawPost[];
+	posts: StuckPost[];
 	onReset: (id: string) => void;
 }) => (
 	<Section title={`${title} (${posts.length})`}>
@@ -154,9 +193,14 @@ const StuckTable = ({
 					>
 						<div className="min-w-0">
 							<div className="flex items-center gap-2">
-								<EntityLink kind="raw_post" id={p.id}>
+								<a
+									href={p.postUrl}
+									target="_blank"
+									rel="noopener noreferrer"
+									className="font-medium text-ucr-blue hover:underline dark:text-ucr-yellow"
+								>
 									@{p.handle}
-								</EntityLink>
+								</a>
 								<PostStatusBadge status={p.status} />
 								<span className="text-xs text-muted-foreground">
 									{p.attempts} attempts

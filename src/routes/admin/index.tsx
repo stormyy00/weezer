@@ -1,9 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { EntityLink } from "@/components/admin/entity-link";
 import {
 	formatDuration,
 	JobStatusBadge,
-	MockBanner,
 	PageHeader,
 	ProgressBar,
 	Section,
@@ -12,37 +12,66 @@ import {
 	timeAgo,
 } from "@/components/admin/shared";
 import { Button } from "@/components/ui/button";
+import { JOB_TYPE_LABELS } from "@/data/mock/admin";
 import {
-	JOB_TYPE_LABELS,
-	MOCK_ALERTS,
-	MOCK_JOBS,
-	MOCK_NOW,
-	MOCK_QUEUE_STATS,
-	MOCK_RAW_POSTS,
-	MOCK_SCHEDULE,
-	MOCK_TOP_PROFILES,
-} from "@/data/mock/admin";
+	getAdminAlerts,
+	getAdminJobs,
+	getProblemPosts,
+	getQueueStats,
+	getSchedule,
+	getTopProfiles,
+} from "@/fn/jobs";
 
 export const Route = createFileRoute("/admin/")({
 	component: RouteComponent,
 });
 
 const isToday = (iso: string) =>
-	MOCK_NOW.getTime() - new Date(iso).getTime() < 24 * 60 * 60_000;
+	Date.now() - new Date(iso).getTime() < 24 * 60 * 60_000;
 
 function RouteComponent() {
-	const todayJobs = MOCK_JOBS.filter((j) => isToday(j.createdAt));
-	const running = MOCK_JOBS.filter((j) => j.status === "running");
+	const jobs =
+		useQuery({
+			queryKey: ["admin-jobs"],
+			queryFn: () => getAdminJobs({ data: {} }),
+			refetchInterval: 10_000,
+		}).data ?? [];
+	const alerts =
+		useQuery({
+			queryKey: ["admin-alerts"],
+			queryFn: () => getAdminAlerts({ data: {} }),
+			refetchInterval: 30_000,
+		}).data ?? [];
+	const queue = useQuery({
+		queryKey: ["admin-queue-stats"],
+		queryFn: () => getQueueStats(),
+	}).data;
+	const schedule = useQuery({
+		queryKey: ["admin-schedule"],
+		queryFn: () => getSchedule(),
+	}).data;
+	const topProfiles =
+		useQuery({
+			queryKey: ["admin-top-profiles"],
+			queryFn: () => getTopProfiles({ data: { days: 14 } }),
+		}).data ?? [];
+	const needsAttention =
+		useQuery({
+			queryKey: ["admin-problem-posts"],
+			queryFn: () => getProblemPosts(),
+		}).data ?? [];
+
+	const todayJobs = jobs.filter((j) => isToday(j.createdAt));
+	const running = jobs.filter(
+		(j) => j.status === "running" || j.status === "paused",
+	);
 	const failedToday = todayJobs.filter(
 		(j) => j.status === "failed" || j.status === "partial",
 	).length;
 	const errorsToday = todayJobs.reduce((n, j) => n + j.counts.errors, 0);
 	const eventsToday = todayJobs.reduce((n, j) => n + j.counts.eventsCreated, 0);
 	const postsToday = todayJobs.reduce((n, j) => n + j.counts.postsFetched, 0);
-	const unread = MOCK_ALERTS.filter((a) => !a.read);
-	const needsAttention = MOCK_RAW_POSTS.filter(
-		(p) => p.status === "failed" || p.status === "rate_limited",
-	);
+	const unread = alerts.filter((a) => !a.read);
 
 	return (
 		<div className="flex flex-col gap-6 p-4 md:p-6">
@@ -64,7 +93,6 @@ function RouteComponent() {
 					</>
 				}
 			/>
-			<MockBanner />
 
 			<div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
 				<StatCard
@@ -101,14 +129,18 @@ function RouteComponent() {
 				/>
 				<StatCard
 					label="Queue pending"
-					value={MOCK_QUEUE_STATS.pending}
-					sub={`${MOCK_QUEUE_STATS.failed} failed · ${MOCK_QUEUE_STATS.rate_limited} rate limited`}
+					value={queue?.pending ?? "—"}
+					sub={
+						queue
+							? `${queue.failed} failed · ${queue.rate_limited} rate limited`
+							: undefined
+					}
 					to="/admin/queue"
 				/>
 			</div>
 
 			{running.length > 0 && (
-				<Section title="Running now">
+				<Section title="Running or paused">
 					<div className="flex flex-col gap-4">
 						{running.map((j) => (
 							<div key={j.id} className="flex flex-col gap-2">
@@ -148,7 +180,10 @@ function RouteComponent() {
 					}
 				>
 					<div className="divide-y">
-						{MOCK_JOBS.slice(0, 5).map((j) => (
+						{jobs.length === 0 && (
+							<p className="py-4 text-sm text-muted-foreground">No jobs yet.</p>
+						)}
+						{jobs.slice(0, 5).map((j) => (
 							<div
 								key={j.id}
 								className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
@@ -186,7 +221,10 @@ function RouteComponent() {
 					}
 				>
 					<div className="flex flex-col gap-3">
-						{MOCK_ALERTS.slice(0, 5).map((a) => (
+						{alerts.length === 0 && (
+							<p className="text-sm text-muted-foreground">No alerts yet.</p>
+						)}
+						{alerts.slice(0, 5).map((a) => (
 							<div key={a.id} className="flex gap-2.5 text-sm">
 								<SeverityDot severity={a.severity} />
 								<div className="min-w-0 -mt-1">
@@ -219,13 +257,24 @@ function RouteComponent() {
 							<tr>
 								<th className="pb-2 font-medium">Profile</th>
 								<th className="pb-2 font-medium text-right">Scrapes</th>
-								<th className="pb-2 font-medium text-right">Posts</th>
-								<th className="pb-2 font-medium text-right">Events</th>
+								<th className="pb-2 font-medium text-right">
+									Posts (all time)
+								</th>
+								<th className="pb-2 font-medium text-right">
+									Events (all time)
+								</th>
 							</tr>
 						</thead>
 						<tbody className="divide-y">
-							{MOCK_TOP_PROFILES.map((p) => (
-								<tr key={p.handle}>
+							{topProfiles.length === 0 && (
+								<tr>
+									<td colSpan={4} className="py-4 text-muted-foreground">
+										No profiles scraped by jobs in the last 14 days.
+									</td>
+								</tr>
+							)}
+							{topProfiles.map((p) => (
+								<tr key={p.orgId}>
 									<td className="py-2">
 										<EntityLink kind="organization" id={p.orgId}>
 											{p.orgName}
@@ -246,7 +295,12 @@ function RouteComponent() {
 				<div className="flex flex-col gap-6">
 					<Section title="Schedule">
 						<div className="flex flex-col gap-3 text-sm">
-							{MOCK_SCHEDULE.map((s) => (
+							{schedule?.error && (
+								<p className="text-xs text-red-600 dark:text-red-400">
+									Can't reach the scraper.
+								</p>
+							)}
+							{schedule?.schedule.map((s) => (
 								<div
 									key={s.id}
 									className="flex items-start justify-between gap-2"
@@ -266,14 +320,24 @@ function RouteComponent() {
 					</Section>
 					<Section title="Needs attention">
 						<div className="flex flex-col gap-2 text-sm">
+							{needsAttention.length === 0 && (
+								<p className="text-muted-foreground">
+									No failed or rate-limited posts.
+								</p>
+							)}
 							{needsAttention.map((p) => (
 								<div
 									key={p.id}
 									className="flex items-center justify-between gap-2"
 								>
-									<EntityLink kind="raw_post" id={p.id}>
+									<a
+										href={p.postUrl}
+										target="_blank"
+										rel="noopener noreferrer"
+										className="font-medium text-ucr-blue hover:underline dark:text-ucr-yellow"
+									>
 										@{p.handle}
-									</EntityLink>
+									</a>
 									<span className="truncate text-xs text-muted-foreground">
 										{p.errorMessage}
 									</span>

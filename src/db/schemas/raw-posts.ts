@@ -1,13 +1,13 @@
+import { relations } from "drizzle-orm";
 import {
+	boolean,
+	integer,
+	jsonb,
 	pgTable,
 	text,
 	timestamp,
-	jsonb,
 	uuid,
-	boolean,
-	integer,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
 import { organizations } from "./organizations";
 
 export const rawPosts = pgTable("raw_posts", {

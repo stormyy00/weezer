@@ -1,19 +1,20 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Bell, CheckCheck, Mail, MessageSquare } from "lucide-react";
+import { CheckCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { z } from "zod";
 import { EntityLink } from "@/components/admin/entity-link";
 import {
+	errorText,
 	FilterPills,
 	formatDateTime,
 	KeyValue,
-	MockBanner,
 	PageHeader,
 	Section,
 	SeverityBadge,
 	SeverityDot,
 	timeAgo,
-	useMockNotice,
+	useNotice,
 } from "@/components/admin/shared";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -27,13 +28,17 @@ import {
 import {
 	ALERT_KIND_LABELS,
 	type Alert,
-	type AlertChannel,
+	type AlertKind,
 	type AlertSeverity,
-	getMockJob,
 	JOB_TYPE_LABELS,
-	MOCK_ALERTS,
-	MOCK_NOTIFICATION_RULES,
 } from "@/data/mock/admin";
+import {
+	getAdminAlerts,
+	getAdminJob,
+	getNotificationRules,
+	markAlertsRead,
+	setNotificationRule,
+} from "@/fn/jobs";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/alerts")({
@@ -41,17 +46,14 @@ export const Route = createFileRoute("/admin/alerts")({
 	validateSearch: z.object({ id: z.string().optional() }),
 });
 
-const channelIcon: Record<AlertChannel, typeof Bell> = {
-	in_app: Bell,
-	discord: MessageSquare,
-	email: Mail,
-};
-
-const channelLabel: Record<AlertChannel, string> = {
-	in_app: "In app",
-	discord: "Discord",
-	email: "Email",
-};
+/** Alert kinds the scraper creates today; each can be muted in the bell. */
+const RULE_KINDS: AlertKind[] = [
+	"job_failed",
+	"job_blocked",
+	"rate_limited",
+	"job_partial",
+	"job_succeeded",
+];
 
 type Filter = "all" | "unread" | AlertSeverity;
 
@@ -59,9 +61,34 @@ function RouteComponent() {
 	const { id } = Route.useSearch();
 	const navigate = useNavigate({ from: "/admin/alerts" });
 	const [filter, setFilter] = useState<Filter>("all");
-	const [alerts, setAlerts] = useState<Alert[]>(MOCK_ALERTS);
-	const [rules, setRules] = useState(MOCK_NOTIFICATION_RULES);
-	const [notice, notify] = useMockNotice();
+	const [notice, notify] = useNotice();
+	const qc = useQueryClient();
+
+	const alertsQuery = useQuery({
+		queryKey: ["admin-alerts"],
+		queryFn: () => getAdminAlerts({ data: {} }),
+		refetchInterval: 15_000,
+	});
+	const alerts = alertsQuery.data ?? [];
+	const rulesQuery = useQuery({
+		queryKey: ["admin-alert-rules"],
+		queryFn: () => getNotificationRules(),
+	});
+	const muted = new Set(
+		(rulesQuery.data ?? []).filter((r) => !r.inApp).map((r) => r.kind),
+	);
+
+	const markRead = useMutation({
+		mutationFn: (ids?: string[]) => markAlertsRead({ data: { ids } }),
+		onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-alerts"] }),
+		onError: (e) => notify(errorText(e), true),
+	});
+	const setRule = useMutation({
+		mutationFn: (v: { kind: string; inApp: boolean }) =>
+			setNotificationRule({ data: v }),
+		onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-alert-rules"] }),
+		onError: (e) => notify(errorText(e), true),
+	});
 
 	const shown = useMemo(
 		() =>
@@ -78,9 +105,7 @@ function RouteComponent() {
 	const unread = alerts.filter((a) => !a.read).length;
 
 	const open = (a: Alert) => {
-		setAlerts((xs) =>
-			xs.map((x) => (x.id === a.id ? { ...x, read: true } : x)),
-		);
+		if (!a.read) markRead.mutate([a.id]);
 		navigate({ search: { id: a.id } });
 	};
 
@@ -88,22 +113,18 @@ function RouteComponent() {
 		<div className="flex flex-col gap-6 p-4 md:p-6">
 			<PageHeader
 				title="Alerts"
-				description="Everything the scraper and site told you about: jobs that ran or failed, rate limits, new orgs, and messages."
+				description="What the scraper told you about: jobs that finished or failed, and Instagram rate limits."
 				actions={
 					<Button
 						variant="outline"
 						size="sm"
 						disabled={unread === 0}
-						onClick={() => {
-							setAlerts((xs) => xs.map((x) => ({ ...x, read: true })));
-							notify("POST /api/alerts/mark-all-read");
-						}}
+						onClick={() => markRead.mutate(undefined)}
 					>
 						<CheckCheck /> Mark all read
 					</Button>
 				}
 			/>
-			<MockBanner note="Alerts and notification rules are mock data; read state resets on reload." />
 
 			<div className="grid gap-6 xl:grid-cols-3">
 				<Section
@@ -146,28 +167,19 @@ function RouteComponent() {
 										</span>
 									</div>
 									<p className="text-sm text-muted-foreground">{a.message}</p>
-									<div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-										<span>{ALERT_KIND_LABELS[a.kind]}</span>
-										<span>·</span>
-										{a.channels.map((c) => {
-											const Icon = channelIcon[c];
-											return (
-												<span
-													key={c}
-													className="inline-flex items-center gap-1"
-													title={`Sent via ${channelLabel[c]}`}
-												>
-													<Icon className="size-3" /> {channelLabel[c]}
-												</span>
-											);
-										})}
+									<div className="mt-1 text-xs text-muted-foreground">
+										{ALERT_KIND_LABELS[a.kind] ?? a.kind}
 									</div>
 								</div>
 							</button>
 						))}
 						{shown.length === 0 && (
 							<p className="py-10 text-center text-sm text-muted-foreground">
-								No alerts here.
+								{alertsQuery.isLoading
+									? "Loading alerts…"
+									: alertsQuery.error
+										? `Could not load alerts: ${errorText(alertsQuery.error)}`
+										: "No alerts here."}
 							</p>
 						)}
 					</div>
@@ -175,61 +187,27 @@ function RouteComponent() {
 
 				<Section title="Notification rules">
 					<p className="mb-3 text-xs text-muted-foreground">
-						Choose which events notify you and where. In-app alerts always show
-						in this feed and the bell.
+						Choose which alerts show in this feed and the bell. Changes save
+						right away and apply to new alerts.
 					</p>
-					<table className="w-full text-sm">
-						<thead className="text-xs uppercase text-muted-foreground">
-							<tr>
-								<th className="pb-2 text-left font-medium">Event</th>
-								{(["in_app", "discord", "email"] as const).map((c) => (
-									<th key={c} className="pb-2 font-medium">
-										{channelLabel[c]}
-									</th>
-								))}
-							</tr>
-						</thead>
-						<tbody className="divide-y">
-							{rules.map((r, idx) => (
-								<tr key={r.kind}>
-									<td className="py-2">{ALERT_KIND_LABELS[r.kind]}</td>
-									{(["in_app", "discord", "email"] as const).map((c) => (
-										<td key={c} className="py-2 text-center">
-											<Checkbox
-												checked={r.enabled && r.channels.includes(c)}
-												onCheckedChange={(v) =>
-													setRules((rs) =>
-														rs.map((x, i) =>
-															i !== idx
-																? x
-																: {
-																		...x,
-																		enabled: true,
-																		channels: v
-																			? [...x.channels, c]
-																			: x.channels.filter((y) => y !== c),
-																	},
-														),
-													)
-												}
-												aria-label={`${ALERT_KIND_LABELS[r.kind]} via ${channelLabel[c]}`}
-											/>
-										</td>
-									))}
-								</tr>
-							))}
-						</tbody>
-					</table>
-					<Button
-						size="sm"
-						className="mt-4 w-full"
-						variant="outline"
-						onClick={() =>
-							notify(`PUT /api/alerts/rules ${JSON.stringify(rules)}`)
-						}
-					>
-						Save rules
-					</Button>
+					<div className="divide-y">
+						{RULE_KINDS.map((kind) => (
+							<div
+								key={kind}
+								className="flex items-center justify-between gap-3 py-2 text-sm"
+							>
+								<span>{ALERT_KIND_LABELS[kind]}</span>
+								<Checkbox
+									checked={!muted.has(kind)}
+									disabled={rulesQuery.isLoading || setRule.isPending}
+									onCheckedChange={(v) =>
+										setRule.mutate({ kind, inApp: v === true })
+									}
+									aria-label={`Show ${ALERT_KIND_LABELS[kind]} alerts`}
+								/>
+							</div>
+						))}
+					</div>
 				</Section>
 			</div>
 
@@ -247,14 +225,19 @@ function RouteComponent() {
 }
 
 const AlertDetail = ({ alert: a }: { alert: Alert }) => {
-	const job = a.links.jobId ? getMockJob(a.links.jobId) : undefined;
+	const jobQuery = useQuery({
+		queryKey: ["admin-job", a.links.jobId],
+		queryFn: () => getAdminJob({ data: { id: a.links.jobId as string } }),
+		enabled: !!a.links.jobId,
+	});
+	const job = jobQuery.data?.job;
 	return (
 		<>
 			<SheetHeader>
 				<div className="flex items-center gap-2">
 					<SeverityBadge severity={a.severity} />
 					<span className="text-xs text-muted-foreground">
-						{ALERT_KIND_LABELS[a.kind]}
+						{ALERT_KIND_LABELS[a.kind] ?? a.kind}
 					</span>
 				</div>
 				<SheetTitle className="text-lg">{a.title}</SheetTitle>
@@ -264,7 +247,6 @@ const AlertDetail = ({ alert: a }: { alert: Alert }) => {
 				<KeyValue
 					rows={{
 						When: formatDateTime(a.at),
-						"Sent via": a.channels.map((c) => channelLabel[c]).join(", "),
 						"Alert id": <span className="font-mono">{a.id}</span>,
 					}}
 				/>
@@ -274,7 +256,7 @@ const AlertDetail = ({ alert: a }: { alert: Alert }) => {
 						{a.links.jobId && (
 							<EntityLink kind="job" id={a.links.jobId} icon>
 								{job
-									? `${JOB_TYPE_LABELS[job.type]} (${job.id})`
+									? `${JOB_TYPE_LABELS[job.type]} (${job.id.slice(0, 8)})`
 									: a.links.jobId}
 							</EntityLink>
 						)}
