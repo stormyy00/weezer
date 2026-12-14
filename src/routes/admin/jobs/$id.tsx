@@ -329,7 +329,10 @@ function RouteComponent() {
 					>
 						<ol className="flex flex-col gap-1 rounded-md bg-neutral-950 p-3 font-mono text-xs text-neutral-200">
 							{logs.map((l) => (
-								<li key={l.key ?? `${l.at}-${l.message}`} className="flex gap-3">
+								<li
+									key={l.key ?? `${l.at}-${l.message}`}
+									className="flex gap-3"
+								>
 									<span className="text-neutral-500 shrink-0">
 										{new Date(l.at).toLocaleTimeString("en-US", {
 											timeZone: "America/Los_Angeles",
