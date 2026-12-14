@@ -237,9 +237,9 @@ function RouteComponent() {
 							</p>
 						) : (
 							<div className="divide-y">
-								{items.map((i, idx) => (
+								{items.map((i) => (
 									<div
-										key={`${i.kind}-${i.id}-${i.action}-${idx}`}
+										key={i.key ?? `${i.kind}-${i.id}-${i.action}`}
 										className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
 									>
 										<div className="flex items-center gap-2 min-w-0">
@@ -328,8 +328,8 @@ function RouteComponent() {
 						}
 					>
 						<ol className="flex flex-col gap-1 rounded-md bg-neutral-950 p-3 font-mono text-xs text-neutral-200">
-							{logs.map((l, idx) => (
-								<li key={`${l.at}-${idx}`} className="flex gap-3">
+							{logs.map((l) => (
+								<li key={l.key ?? `${l.at}-${l.message}`} className="flex gap-3">
 									<span className="text-neutral-500 shrink-0">
 										{new Date(l.at).toLocaleTimeString("en-US", {
 											timeZone: "America/Los_Angeles",

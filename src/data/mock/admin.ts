@@ -42,6 +42,8 @@ export type JobTrigger = "scheduled" | "manual";
 export type JobLogLevel = "info" | "warn" | "error";
 
 export type JobLog = {
+	/** Stable row id when the log comes from the database. */
+	key?: number;
 	at: string;
 	level: JobLogLevel;
 	message: string;
@@ -57,6 +59,8 @@ export type JobItemAction =
 	| "failed";
 
 export type JobItem = {
+	/** Stable row id when the item comes from the database. */
+	key?: number;
 	kind: JobItemKind;
 	id: string;
 	label: string;

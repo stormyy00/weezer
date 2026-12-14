@@ -138,6 +138,7 @@ const toJob = (
 		worker: { host: "weezer-rest-scraper", version: "", llmModel: null },
 		profiles: toProfiles(items),
 		logs: logs.map((l) => ({
+			key: l.id,
 			at: l.createdAt.toISOString(),
 			level: (l.level === "warning"
 				? "warn"
@@ -150,6 +151,7 @@ const toJob = (
 			.filter((it) => it.kind !== "organization" || it.action !== "scraped")
 			.map(
 				(it): JobItem => ({
+					key: it.id,
 					kind: it.kind as JobItemKind,
 					id: it.entityId ?? "",
 					label: it.label ?? it.entityId ?? it.kind,
