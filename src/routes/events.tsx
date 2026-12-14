@@ -4,8 +4,6 @@ import { getEventsPaginated, getEventCounts } from "@/fn/events";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
-type EventsPageParam = { direction?: "upcoming" | "past"; cursor?: string };
-
 const eventSearchSchema = z.object({
 	event: z.string().optional(),
 });
@@ -19,7 +17,11 @@ export const Route = createFileRoute("/events")({
 		await Promise.all([
 			context.queryClient.prefetchInfiniteQuery({
 				queryKey: ["events", "upcoming"],
-				queryFn: ({ pageParam }: { pageParam: EventsPageParam }) =>
+				queryFn: ({
+					pageParam,
+				}: {
+					pageParam: { direction?: "upcoming" | "past"; cursor?: string };
+				}) =>
 					getEventsPaginated({
 						data: {
 							view: "upcoming",
@@ -28,11 +30,7 @@ export const Route = createFileRoute("/events")({
 							days: 2,
 						},
 					}),
-				initialPageParam: {} as EventsPageParam,
-				getNextPageParam: (lastPage): EventsPageParam | undefined =>
-					lastPage.hasMore && lastPage.nextCursor
-						? { direction: "upcoming", cursor: lastPage.nextCursor }
-						: undefined,
+				initialPageParam: {},
 			}),
 			context.queryClient.prefetchQuery({
 				queryKey: ["event-counts"],
