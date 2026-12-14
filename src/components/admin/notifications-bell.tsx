@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Bell } from "lucide-react";
 import { useState } from "react";
@@ -8,23 +9,23 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
-import { MOCK_ALERTS } from "@/data/mock/admin";
+import { getAdminAlerts } from "@/fn/jobs";
 import { cn } from "@/lib/utils";
 
-type Filter = "all" | "jobs" | "messages";
+type Filter = "all" | "unread";
 
-/** Header bell: unread count + latest alerts, filter between jobs and messages. */
+/** Header bell: unread count + latest scraper alerts (jobs finished/failed, rate limits). */
 const NotificationsBell = () => {
 	const [filter, setFilter] = useState<Filter>("all");
 	const [open, setOpen] = useState(false);
-	const unread = MOCK_ALERTS.filter((a) => !a.read).length;
-	const shown = MOCK_ALERTS.filter((a) =>
-		filter === "all"
-			? true
-			: filter === "messages"
-				? a.kind === "feedback_received"
-				: a.kind !== "feedback_received",
-	).slice(0, 6);
+	const { data } = useQuery({
+		queryKey: ["admin-alerts"],
+		queryFn: () => getAdminAlerts({ data: {} }),
+		refetchInterval: 30_000,
+	});
+	const alerts = data ?? [];
+	const unread = alerts.filter((a) => !a.read).length;
+	const shown = alerts.filter((a) => filter === "all" || !a.read).slice(0, 6);
 
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
@@ -38,7 +39,7 @@ const NotificationsBell = () => {
 					<Bell size={16} />
 					{unread > 0 && (
 						<span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">
-							{unread}
+							{unread > 99 ? "99+" : unread}
 						</span>
 					)}
 				</Button>
@@ -51,8 +52,7 @@ const NotificationsBell = () => {
 						onChange={setFilter}
 						options={[
 							{ value: "all", label: "All" },
-							{ value: "jobs", label: "Jobs" },
-							{ value: "messages", label: "Messages" },
+							{ value: "unread", label: "Unread", count: unread },
 						]}
 					/>
 				</div>

@@ -13,16 +13,24 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { MOCK_QUEUE_STATS } from "@/data/mock/admin";
 import { cn } from "@/lib/utils";
 
 /**
  * Launch panel for scraper jobs. Each card opens a dialog that collects the
- * job params. `onLaunch` receives the request we will send to the scraper in
- * Part 2 (e.g. POST /api/jobs { type, params }).
+ * job params. `onLaunch` receives the body for the scraper's
+ * POST /api/jobs { type, params } (see weezer-rest-scraper README, "Jobs").
  */
 
-export type LaunchRequest = { type: string; params: Record<string, unknown> };
+export type LaunchRequest = {
+	type: "instagram" | "highlanderlink" | "pipeline" | "retry";
+	params: Record<string, unknown>;
+};
+
+export type LaunchQueueCounts = {
+	pending: number;
+	failed: number;
+	rate_limited: number;
+};
 
 const primary =
 	"bg-ucr-blue text-white hover:bg-ucr-blue/90 dark:bg-ucr-gold dark:text-black dark:hover:bg-ucr-gold/90";
@@ -128,12 +136,12 @@ const InstagramDialog = ({
 			return;
 		}
 		onLaunch({
-			type: "instagram_scrape",
+			type: "instagram",
 			params: {
-				handles: mode === "all" ? "all_approved" : parsed,
-				maxPostsPerHandle: maxPosts,
-				daysBack,
-				runPipelineAfter: runPipeline,
+				...(mode === "all" ? {} : { handles: parsed }),
+				max_posts: maxPosts,
+				days_back: daysBack,
+				run_pipeline: runPipeline,
 			},
 		});
 		setConfirming(false);
@@ -165,9 +173,10 @@ const InstagramDialog = ({
 								Scrape every approved profile?
 							</div>
 							<p className="mt-1">
-								This runs against all 212 approved organizations and can take
-								30+ minutes. Instagram may rate limit the worker partway
-								through; affected profiles are re-queued automatically.
+								This runs against every approved organization with a handle and
+								can take 30+ minutes. If Instagram rate limits the run, it
+								pauses at that profile and resumes on its own after 15, 30, then
+								60 minutes.
 							</p>
 						</div>
 					</div>
@@ -273,15 +282,6 @@ const InstagramDialog = ({
 // HighlanderLink
 // ============================================
 
-const HL_FIELDS = [
-	{ id: "instagram", label: "Instagram handle" },
-	{ id: "profile_url", label: "HighlanderLink profile URL" },
-	{ id: "socials", label: "Other socials" },
-	{ id: "logo", label: "Logo (uploads to R2)" },
-	{ id: "bio", label: "Bio" },
-	{ id: "category", label: "Category" },
-] as const;
-
 const HighlanderLinkDialog = ({
 	open,
 	onOpenChange,
@@ -291,13 +291,10 @@ const HighlanderLinkDialog = ({
 	onOpenChange: (o: boolean) => void;
 	onLaunch: (r: LaunchRequest) => void;
 }) => {
-	const [allFields, setAllFields] = useState(true);
-	const [fields, setFields] = useState<string[]>(["instagram"]);
-	const [onlyMissing, setOnlyMissing] = useState(true);
 	const [newOrgs, setNewOrgs] = useState(true);
-
-	const toggle = (id: string, v: boolean) =>
-		setFields((f) => (v ? [...f, id] : f.filter((x) => x !== id)));
+	const [missingInstagram, setMissingInstagram] = useState(false);
+	const [missingProfileUrl, setMissingProfileUrl] = useState(false);
+	const nothing = !newOrgs && !missingInstagram && !missingProfileUrl;
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
@@ -305,40 +302,28 @@ const HighlanderLinkDialog = ({
 				<DialogHeader>
 					<DialogTitle>HighlanderLink discovery</DialogTitle>
 					<DialogDescription>
-						Scrape the HighlanderLink directory for organizations and their
-						details. New orgs land as pending until you approve them.
+						Scrape the HighlanderLink directory for organizations. New orgs with
+						an Instagram handle are approved; the rest land as pending.
 					</DialogDescription>
 				</DialogHeader>
 				<div className="flex flex-col gap-4">
 					<CheckRow
 						checked={newOrgs}
 						onChange={setNewOrgs}
-						label="Discover new organizations"
+						label="Save new organizations"
+						hint="Name, bio, category, socials, and logo (uploaded to R2)."
 					/>
-					<div className="flex flex-col gap-2">
-						<CheckRow
-							checked={allFields}
-							onChange={setAllFields}
-							label="Scrape all fields"
-						/>
-						{!allFields && (
-							<div className="ml-6 grid grid-cols-2 gap-2">
-								{HL_FIELDS.map((f) => (
-									<CheckRow
-										key={f.id}
-										checked={fields.includes(f.id)}
-										onChange={(v) => toggle(f.id, v)}
-										label={f.label}
-									/>
-								))}
-							</div>
-						)}
-					</div>
 					<CheckRow
-						checked={onlyMissing}
-						onChange={setOnlyMissing}
-						label="Only fill in missing values"
-						hint="Leave existing orgs' values alone unless the field is empty."
+						checked={missingInstagram}
+						onChange={setMissingInstagram}
+						label="Backfill missing Instagram handles"
+						hint="Re-scrapes profiles of existing orgs that have no handle yet."
+					/>
+					<CheckRow
+						checked={missingProfileUrl}
+						onChange={setMissingProfileUrl}
+						label="Backfill missing HighlanderLink profile URLs"
+						hint="Matches existing orgs by name."
 					/>
 				</div>
 				<DialogFooter>
@@ -347,14 +332,16 @@ const HighlanderLinkDialog = ({
 					</Button>
 					<Button
 						className={primary}
-						disabled={!allFields && fields.length === 0}
+						disabled={nothing}
 						onClick={() => {
 							onLaunch({
-								type: "highlanderlink_discovery",
+								type: "highlanderlink",
 								params: {
-									discoverNew: newOrgs,
-									fields: allFields ? ["all"] : fields,
-									onlyMissing,
+									discover_new: newOrgs,
+									rescrape_missing: [
+										...(missingInstagram ? ["instagram"] : []),
+										...(missingProfileUrl ? ["profile_url"] : []),
+									],
 								},
 							});
 							onOpenChange(false);
@@ -376,10 +363,12 @@ const PipelineDialog = ({
 	open,
 	onOpenChange,
 	onLaunch,
+	pending,
 }: {
 	open: boolean;
 	onOpenChange: (o: boolean) => void;
 	onLaunch: (r: LaunchRequest) => void;
+	pending: number | null;
 }) => {
 	const [all, setAll] = useState(false);
 	const [batch, setBatch] = useState(25);
@@ -391,8 +380,8 @@ const PipelineDialog = ({
 				<DialogHeader>
 					<DialogTitle>LLM pipeline</DialogTitle>
 					<DialogDescription>
-						OCR + LLM extraction on pending raw posts.{" "}
-						{MOCK_QUEUE_STATS.pending} posts are pending right now.
+						OCR + LLM extraction on pending raw posts.
+						{pending !== null && <> {pending} posts are pending right now.</>}
 					</DialogDescription>
 				</DialogHeader>
 				<div className="flex flex-col gap-4">
@@ -427,11 +416,11 @@ const PipelineDialog = ({
 						className={primary}
 						onClick={() => {
 							onLaunch({
-								type: "llm_pipeline",
+								type: "pipeline",
 								params: {
-									batchSize: all ? "all" : batch,
-									retryFailed: retry,
-									skipIngestion: true,
+									whole_queue: all,
+									batch_size: batch,
+									retry_failed: retry,
 								},
 							});
 							onOpenChange(false);
@@ -451,8 +440,10 @@ const PipelineDialog = ({
 
 export const LaunchPanel = ({
 	onLaunch,
+	queue,
 }: {
 	onLaunch: (r: LaunchRequest) => void;
+	queue?: LaunchQueueCounts | null;
 }) => {
 	const [open, setOpen] = useState<null | "ig" | "hl" | "llm">(null);
 	return (
@@ -479,13 +470,12 @@ export const LaunchPanel = ({
 				<LaunchCard
 					icon={<RotateCcw className="size-5" />}
 					title="Retry failed posts"
-					description={`${MOCK_QUEUE_STATS.failed} failed · ${MOCK_QUEUE_STATS.rate_limited} rate limited`}
-					onClick={() =>
-						onLaunch({
-							type: "queue_retry",
-							params: { statuses: ["failed", "rate_limited"] },
-						})
+					description={
+						queue
+							? `${queue.failed} failed · ${queue.rate_limited} rate limited`
+							: "Failed and rate-limited posts."
 					}
+					onClick={() => onLaunch({ type: "retry", params: {} })}
 				/>
 			</div>
 			<InstagramDialog
@@ -502,6 +492,7 @@ export const LaunchPanel = ({
 				open={open === "llm"}
 				onOpenChange={(o) => setOpen(o ? "llm" : null)}
 				onLaunch={onLaunch}
+				pending={queue?.pending ?? null}
 			/>
 		</>
 	);

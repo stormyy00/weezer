@@ -16,6 +16,7 @@ import { useMemo, useState } from "react";
 import DataTableBulkActions from "@/components/admin/table/actions";
 import DataTable from "@/components/admin/table/data-table";
 import DataTablePagination from "@/components/admin/table/pagination";
+import { EventPreview } from "@/components/admin/table/row-previews";
 import DataTableToolbar from "@/components/admin/table/toolbar";
 import { type Events, eventsColumns } from "@/data/table/events";
 import { EVENT_FILTERS } from "@/data/table/filters";
@@ -64,6 +65,11 @@ const Dashboard = () => {
 		}));
 	}, [rawData]);
 
+	const byId = useMemo(
+		() => new Map((rawData ?? []).map((e) => [e.id, e])),
+		[rawData],
+	);
+
 	const table = useReactTable({
 		data: data,
 		columns: eventsColumns,
@@ -102,8 +108,16 @@ const Dashboard = () => {
 				searchKey="title"
 				filters={EVENT_FILTERS}
 			/>
-			<div className="overflow-hidden rounded-md border">
-				<DataTable table={table} isLoading={isLoading} isError={error} />
+			<div className="overflow-hidden rounded-lg border">
+				<DataTable
+					table={table}
+					isLoading={isLoading}
+					isError={error}
+					renderExpanded={(row) => {
+						const event = byId.get(row.original.id);
+						return event ? <EventPreview event={event} /> : null;
+					}}
+				/>
 			</div>
 			<DataTablePagination table={table} className="mt-auto" />
 			<DataTableBulkActions table={table} entity="event" />

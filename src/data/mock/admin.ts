@@ -31,6 +31,7 @@ export type JobType =
 export type JobStatus =
 	| "queued"
 	| "running"
+	| "paused"
 	| "succeeded"
 	| "partial"
 	| "failed"
@@ -41,15 +42,25 @@ export type JobTrigger = "scheduled" | "manual";
 export type JobLogLevel = "info" | "warn" | "error";
 
 export type JobLog = {
+	/** Stable row id when the log comes from the database. */
+	key?: number;
 	at: string;
 	level: JobLogLevel;
 	message: string;
 };
 
 export type JobItemKind = "event" | "raw_post" | "organization";
-export type JobItemAction = "created" | "updated" | "skipped" | "failed";
+export type JobItemAction =
+	| "created"
+	| "updated"
+	| "scraped"
+	| "skipped"
+	| "rate_limited"
+	| "failed";
 
 export type JobItem = {
+	/** Stable row id when the item comes from the database. */
+	key?: number;
 	kind: JobItemKind;
 	id: string;
 	label: string;
@@ -67,6 +78,14 @@ export type JobProfile = {
 	durationMs: number;
 };
 
+export type JsonValue =
+	| string
+	| number
+	| boolean
+	| null
+	| JsonValue[]
+	| { [key: string]: JsonValue };
+
 export type Job = {
 	id: string;
 	type: JobType;
@@ -76,7 +95,7 @@ export type Job = {
 	createdAt: string;
 	startedAt: string | null;
 	finishedAt: string | null;
-	params: Record<string, unknown>;
+	params: Record<string, JsonValue>;
 	progress: { done: number; total: number };
 	currentStep: string | null;
 	counts: {
@@ -88,6 +107,10 @@ export type Job = {
 		errors: number;
 	};
 	errorSummary: string | null;
+	/** Paused jobs (Instagram rate limit) resume on their own at this time */
+	resumeAt?: string | null;
+	cooldownsUsed?: number;
+	parentJobId?: string | null;
 	worker: { host: string; version: string; llmModel: string | null };
 	profiles: JobProfile[];
 	logs: JobLog[];
@@ -616,6 +639,7 @@ export type AlertKind =
 	| "job_failed"
 	| "job_partial"
 	| "rate_limited"
+	| "job_blocked"
 	| "orgs_pending"
 	| "feedback_received"
 	| "low_confidence";
@@ -644,6 +668,7 @@ export const ALERT_KIND_LABELS: Record<AlertKind, string> = {
 	job_failed: "Job failed",
 	job_partial: "Job partially failed",
 	rate_limited: "Rate limited",
+	job_blocked: "Blocked by rate limit",
 	orgs_pending: "Orgs pending approval",
 	feedback_received: "New message",
 	low_confidence: "Low-confidence event",
@@ -754,6 +779,7 @@ export const MOCK_NOTIFICATION_RULES: {
 	{ kind: "job_partial", channels: ["in_app", "discord"], enabled: true },
 	{ kind: "job_succeeded", channels: ["in_app"], enabled: true },
 	{ kind: "rate_limited", channels: ["in_app"], enabled: true },
+	{ kind: "job_blocked", channels: ["in_app"], enabled: true },
 	{ kind: "orgs_pending", channels: ["in_app", "discord"], enabled: true },
 	{ kind: "feedback_received", channels: ["in_app", "email"], enabled: true },
 	{ kind: "low_confidence", channels: ["in_app"], enabled: false },

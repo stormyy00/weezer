@@ -2,7 +2,6 @@ import { type ReactNode, useState } from "react";
 import { useMockNotice } from "@/components/admin/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import type { OrganizationRecord } from "@/fn/organization";
 import type { RawEvent } from "@/types/events";
@@ -13,6 +12,7 @@ import type { RawEvent } from "@/types/events";
  * fn (src/fn/events.ts `updateEvents` only bumps updatedAt today).
  */
 
+/** Wrapping the control in its label links the two for screen readers. */
 const Field = ({
 	label,
 	children,
@@ -22,10 +22,11 @@ const Field = ({
 	children: ReactNode;
 	className?: string;
 }) => (
-	<div className={`flex flex-col gap-1.5 ${className ?? ""}`}>
-		<Label>{label}</Label>
+	// biome-ignore lint/a11y/noLabelWithoutControl: the control is passed in as children
+	<label className={`flex flex-col gap-1.5 ${className ?? ""}`}>
+		<span className="text-sm font-medium leading-none">{label}</span>
 		{children}
-	</div>
+	</label>
 );
 
 /** ISO -> value for <input type="datetime-local"> (keeps the DB's PT-as-UTC convention) */
@@ -33,40 +34,30 @@ const toLocalInput = (iso: string | null | undefined) =>
 	iso ? iso.slice(0, 16) : "";
 
 const FormShell = ({
-	title,
 	children,
 	onCancel,
 	onSave,
 	notice,
 }: {
-	title: string;
+	title?: string;
 	children: ReactNode;
 	onCancel: () => void;
 	onSave: () => void;
 	notice: ReactNode;
 }) => (
 	<form
-		className="mt-6 flex flex-col gap-4 rounded-xl border border-ucr-blue/30 bg-ucr-blue/5 p-5 dark:border-ucr-gold/30 dark:bg-ucr-gold/5"
+		className="flex flex-col gap-5"
 		onSubmit={(e) => {
 			e.preventDefault();
 			onSave();
 		}}
 	>
-		<div className="flex items-center justify-between">
-			<h2 className="text-lg font-semibold">{title}</h2>
-			<span className="text-xs text-muted-foreground">
-				Mock: saving is not wired yet
-			</span>
-		</div>
 		{children}
-		<div className="flex justify-end gap-2">
-			<Button type="button" variant="outline" onClick={onCancel}>
+		<div className="flex justify-end gap-2 border-t pt-4">
+			<Button type="button" variant="outline" size="sm" onClick={onCancel}>
 				Cancel
 			</Button>
-			<Button
-				type="submit"
-				className="bg-ucr-blue text-white hover:bg-ucr-blue/90 dark:bg-ucr-gold dark:text-black"
-			>
+			<Button type="submit" size="sm">
 				Save changes
 			</Button>
 		</div>
@@ -103,8 +94,8 @@ export const EventEditForm = ({
 			}
 			notice={notice}
 		>
-			<div className="grid gap-4 md:grid-cols-2">
-				<Field label="Title" className="md:col-span-2">
+			<div className="grid gap-4 sm:grid-cols-2">
+				<Field label="Title" className="sm:col-span-2">
 					<Input value={form.title} onChange={set("title")} />
 				</Field>
 				<Field label="Starts">
@@ -121,10 +112,10 @@ export const EventEditForm = ({
 						onChange={set("endAt")}
 					/>
 				</Field>
-				<Field label="Location" className="md:col-span-2">
+				<Field label="Location" className="sm:col-span-2">
 					<Input value={form.location} onChange={set("location")} />
 				</Field>
-				<Field label="Description" className="md:col-span-2">
+				<Field label="Description" className="sm:col-span-2">
 					<Textarea
 						rows={5}
 						value={form.description}
@@ -176,7 +167,7 @@ export const OrgEditForm = ({
 			}
 			notice={notice}
 		>
-			<div className="grid gap-4 md:grid-cols-2">
+			<div className="grid gap-4 sm:grid-cols-2">
 				<Field label="Name">
 					<Input value={form.name} onChange={set("name")} />
 				</Field>
@@ -207,7 +198,7 @@ export const OrgEditForm = ({
 				<Field label="Logo URL">
 					<Input value={form.logoUrl} onChange={set("logoUrl")} />
 				</Field>
-				<Field label="Bio" className="md:col-span-2">
+				<Field label="Bio" className="sm:col-span-2">
 					<Textarea rows={4} value={form.bio} onChange={set("bio")} />
 				</Field>
 			</div>

@@ -1,33 +1,32 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import {
-	createFileRoute,
-	Link as RouterLink,
-	useNavigate,
-} from "@tanstack/react-router";
-import {
-	Calendar,
-	ChevronDownIcon,
-	ChevronLeft,
-	ChevronRight,
-	Edit,
-	ExternalLink,
-	MapPin,
-} from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowUpRight, Pencil } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
+import {
+	Confidence,
+	DetailHeader,
+	Empty,
+	ExternalText,
+	Mono,
+	NotFound,
+	Panel,
+	Properties,
+} from "@/components/admin/detail";
 import { EventEditForm } from "@/components/admin/edit-forms";
+import { formatDateTime, ToneBadge } from "@/components/admin/shared";
 import loading from "@/components/loading";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuGroup,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Separator } from "@/components/ui/separator";
+	Sheet,
+	SheetContent,
+	SheetDescription,
+	SheetHeader,
+	SheetTitle,
+} from "@/components/ui/sheet";
 import { getEventById } from "@/fn/events";
+import { cn } from "@/lib/utils";
+import type { RawEvent } from "@/types/events";
 
 const searchSchema = z.object({
 	edit: z.boolean().optional(),
@@ -47,421 +46,316 @@ export const Route = createFileRoute("/admin/events/$id")({
 	pendingComponent: loading,
 });
 
+/** Admin-only fields the mapper passes through untyped. */
+type AdminEvent = Omit<RawEvent, "confidence"> & {
+	confidence?: Record<string, number>;
+	evidence?: Record<string, unknown>;
+};
+
+// Event times are PT wall times stored with a UTC marker, so format in UTC.
+const eventDate = (iso: string) =>
+	new Date(iso).toLocaleDateString("en-US", {
+		timeZone: "UTC",
+		weekday: "short",
+		month: "short",
+		day: "numeric",
+		year: "numeric",
+	});
+const eventTime = (iso: string) =>
+	new Date(iso).toLocaleTimeString("en-US", {
+		timeZone: "UTC",
+		hour: "numeric",
+		minute: "2-digit",
+	});
+
+const nowPT = () => {
+	const pt = new Date().toLocaleString("en-US", {
+		timeZone: "America/Los_Angeles",
+	});
+	return new Date(`${pt} UTC`);
+};
+
+const prettyKey = (k: string) =>
+	k.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+
 function RouteComponent() {
 	const { id } = Route.useParams();
 	const { edit } = Route.useSearch();
-	const navigate = useNavigate();
-	const [currentImageIndex, setCurrentImageIndex] = useState(0);
-	const [isEditMode, setIsEditMode] = useState(edit || false);
+	const [editing, setEditing] = useState(edit ?? false);
+	const [imageIndex, setImageIndex] = useState(0);
 
-	const { data: event } = useSuspenseQuery({
+	const { data } = useSuspenseQuery({
 		queryKey: ["event", id],
 		queryFn: () => getEventById({ data: { id } }),
 	});
+	const event = data as unknown as AdminEvent | null;
 
 	if (!event) {
 		return (
-			<div className="w-full max-w-7xl mx-auto py-32 px-4">
-				<div className="rounded-2xl border border-dashed border-ucr-blue/50 dark:border-ucr-gold/40 p-10 text-center">
-					<h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
-						Event not found
-					</h1>
-					<p className="mt-2 text-gray-600 dark:text-gray-400">
-						We couldn't find that event. Please try again.
-					</p>
-					<Button
-						onClick={() => navigate({ to: "/admin/events" })}
-						className="mt-4"
-					>
-						Back to Events
-					</Button>
-				</div>
-			</div>
+			<NotFound what="Event" back={{ to: "/admin/events", label: "Events" }} />
 		);
 	}
 
-	const hasMultipleImages = event.media.length > 0 && event.media.length > 1;
-	const startDate = event.start_time ? new Date(event.start_time) : null;
-	const endDate = event.end_time ? new Date(event.end_time) : null;
-	const createdAt = event.created_at ? new Date(event.created_at) : null;
+	const confidence = event.confidence ?? {};
+	const evidence = Object.entries(event.evidence ?? {});
+	const orgs = (event.organizationIds ?? []).map((orgId, i) => ({
+		id: orgId,
+		name: (event.organizations?.[i] ?? orgId).replace(/_/g, " "),
+	}));
+	const start = event.start_time ? new Date(event.start_time) : null;
+	const isPast = start ? start < nowPT() : false;
 
-	const nextImage = () => {
-		setCurrentImageIndex((prev) => (prev + 1) % event.media.length);
-	};
-
-	const prevImage = () => {
-		setCurrentImageIndex((prev) =>
-			prev === 0 ? event.media.length - 1 : prev - 1,
+	const orgLinks =
+		orgs.length > 0 ? (
+			<span className="flex flex-wrap gap-x-1.5">
+				{orgs.map((o, i) => (
+					<span key={o.id}>
+						<Link
+							to="/admin/organizations/$id"
+							params={{ id: o.id }}
+							className="text-foreground underline-offset-4 hover:underline"
+						>
+							{o.name}
+						</Link>
+						{i < orgs.length - 1 && ","}
+					</span>
+				))}
+			</span>
+		) : (
+			<Empty />
 		);
-	};
-
-	const getConfidenceBadge = (score: number | undefined) => {
-		if (score === undefined) return null;
-
-		const color =
-			score > 0.8
-				? "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200"
-				: score > 0.6
-					? "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200"
-					: "bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200";
-
-		return (
-			<Badge className={`ml-2 ${color}`}>{(score * 100).toFixed(0)}%</Badge>
-		);
-	};
 
 	return (
-		<div className="w-full max-w-7xl mx-auto py-8 px-4">
-			<div className="flex justify-between items-center mb-6">
-				<button
-					type="button"
-					onClick={() => navigate({ to: "/admin/events" })}
-					className="cursor-pointer text-ucr-blue dark:text-ucr-yellow hover:brightness-95 font-semibold flex items-center gap-2"
-				>
-					← Back to Events
-				</button>
-				<div className="flex gap-3">
-					<Button
-						variant="outline"
-						onClick={() => setIsEditMode(!isEditMode)}
-						className="border-ucr-blue/40 text-ucr-blue hover:bg-ucr-blue/10 dark:border-ucr-gold/40 dark:text-ucr-yellow"
-					>
-						<Edit className="mr-2 h-4 w-4" />
-						{isEditMode ? "Cancel Edit" : "Edit"}
-					</Button>
-					{/* <Button
-            variant="outline"
-            onClick={handleShare}
-            className="border-ucr-blue/40 text-ucr-blue hover:bg-ucr-blue/10 dark:border-ucr-gold/40 dark:text-ucr-yellow"
-          >
-            {copied ? (
-              <Check className="mr-2 h-4 w-4" />
-            ) : (
-              <Share2 className="mr-2 h-4 w-4" />
-            )}
-            {copied ? "Copied" : "Share"}
-          </Button> */}
-					{(event.organizationIds?.length ?? 0) <= 1 ? (
-						<Button
-							variant="outline"
-							disabled={!event.organizationIds?.length}
-							onClick={() =>
-								navigate({
-									to: "/admin/organizations/$id",
-									params: { id: event.organizationIds?.[0] ?? "" },
-								})
-							}
-							className="border-ucr-blue/40 text-ucr-blue hover:bg-ucr-blue/10 dark:border-ucr-gold/40 dark:text-ucr-yellow"
-						>
-							View Organization
-						</Button>
+		<div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 md:p-6">
+			<DetailHeader
+				back={{ to: "/admin/events", label: "Events" }}
+				title={event.title || "Untitled event"}
+				badges={
+					start ? (
+						<ToneBadge t={isPast ? "gray" : "green"}>
+							{isPast ? "Past" : "Upcoming"}
+						</ToneBadge>
 					) : (
-						<DropdownMenu>
-							<DropdownMenuTrigger asChild className="w-full">
-								<Button
-									variant="outline"
-									aria-label="View organizations"
-									className="border-ucr-blue/40 text-ucr-blue hover:bg-ucr-blue/10 dark:border-ucr-gold/40 dark:text-ucr-yellow"
-								>
-									View Organization <ChevronDownIcon />
-								</Button>
-							</DropdownMenuTrigger>
-							<DropdownMenuContent align="end" className="w-52">
-								{event.organizationIds?.map((orgId, idx) => (
-									<DropdownMenuGroup key={orgId}>
-										<DropdownMenuItem asChild>
-											<RouterLink
-												to="/admin/organizations/$id"
-												params={{ id: orgId }}
-											>
-												{event.organizations?.[idx]?.replace(/_/g, " ") ??
-													orgId}
-											</RouterLink>
-										</DropdownMenuItem>
-									</DropdownMenuGroup>
-								))}
-							</DropdownMenuContent>
-						</DropdownMenu>
-					)}
-				</div>
-			</div>
-
-			<div className="p-8 space-y-6">
-				<div className="space-y-4">
-					<div className="flex flex-wrap items-center gap-3">
-						<h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-							{event.title}
-						</h1>
-					</div>
-
-					<div className="flex flex-wrap items-center gap-2">
-						{event.organizations && event.organizations.length > 0 ? (
-							event.organizations.map((org) => (
-								<Badge
-									key={org}
-									variant="secondary"
-									className="uppercase tracking-wide"
-								>
-									{org.replace(/_/g, " ")}
-								</Badge>
-							))
-						) : (
-							<Badge variant="secondary" className="uppercase tracking-wide">
-								{event.organization.replace(/_/g, " ")}
-							</Badge>
+						<ToneBadge t="amber">Date TBD</ToneBadge>
+					)
+				}
+				subtitle={
+					<>
+						{orgLinks}
+						{start && (
+							<>
+								<span aria-hidden>·</span>
+								<span>
+									{eventDate(event.start_time as string)},{" "}
+									{eventTime(event.start_time as string)}
+								</span>
+							</>
 						)}
-					</div>
+					</>
+				}
+				actions={
+					<>
+						{event.original_post && (
+							<Button asChild variant="outline" size="sm">
+								<a
+									href={event.original_post}
+									target="_blank"
+									rel="noopener noreferrer"
+								>
+									{event.source === "instagram" ? "Instagram" : "Source"}
+									<ArrowUpRight />
+								</a>
+							</Button>
+						)}
+						<Button size="sm" onClick={() => setEditing(true)}>
+							<Pencil />
+							Edit
+						</Button>
+					</>
+				}
+			/>
+
+			<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+				<div className="flex min-w-0 flex-col gap-6">
+					<Panel title="Details" flush>
+						<Properties
+							items={[
+								[
+									"Date",
+									start ? (
+										<span
+											key="v1"
+											className="flex flex-wrap items-center gap-3"
+										>
+											{eventDate(event.start_time as string)}
+											<Confidence score={confidence.start_at} />
+										</span>
+									) : (
+										<Empty key="v2">TBD</Empty>
+									),
+								],
+								[
+									"Time",
+									start ? (
+										<span key="v3">
+											{eventTime(event.start_time as string)}
+											{event.end_time && ` – ${eventTime(event.end_time)}`}
+										</span>
+									) : (
+										<Empty key="v4">TBD</Empty>
+									),
+								],
+								[
+									"Location",
+									<span key="loc" className="flex flex-wrap items-center gap-3">
+										{event.location?.name ?? <Empty>TBD</Empty>}
+										<Confidence score={confidence.location} />
+									</span>,
+								],
+								["Organizations", orgLinks],
+							]}
+						/>
+					</Panel>
+
+					<Panel
+						title="Description"
+						actions={<Confidence score={confidence.description} />}
+					>
+						{event.description ? (
+							<p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+								{event.description}
+							</p>
+						) : (
+							<Empty>No description.</Empty>
+						)}
+					</Panel>
+
+					<Panel title="Extraction evidence" flush>
+						{evidence.length === 0 ? (
+							<p className="px-4 py-6 text-sm text-muted-foreground">
+								The LLM didn't record evidence for this event.
+							</p>
+						) : (
+							<div className="divide-y">
+								{evidence.map(([key, value]) => (
+									<div
+										key={key}
+										className="grid gap-1 px-4 py-3 text-sm sm:grid-cols-[8rem_1fr_auto] sm:gap-3"
+									>
+										<div className="text-muted-foreground">
+											{prettyKey(key)}
+										</div>
+										<div className="min-w-0 text-foreground">
+											{typeof value === "string" ? (
+												value
+											) : (
+												<pre className="whitespace-pre-wrap break-words font-mono text-xs text-muted-foreground">
+													{JSON.stringify(value, null, 2)}
+												</pre>
+											)}
+										</div>
+										<Confidence score={confidence[key]} />
+									</div>
+								))}
+							</div>
+						)}
+					</Panel>
 				</div>
 
-				<div className="grid gap-8 lg:grid-cols-2">
-					{event.media.length > 0 && (
-						<div className="relative w-full h-[600px] bg-gray-100 dark:bg-gray-800 rounded-xl overflow-hidden flex items-center justify-center">
-							<img
-								src={event.media[currentImageIndex]}
-								alt={`${event.title} flyer ${currentImageIndex + 1}`}
-								className="max-w-full max-h-full object-contain"
-								onError={(e) => {
-									e.currentTarget.style.display = "none";
-								}}
-							/>
-
-							{hasMultipleImages && (
-								<>
-									<button
-										type="button"
-										onClick={prevImage}
-										className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition-colors"
-										aria-label="Previous image"
-									>
-										<ChevronLeft className="w-6 h-6" />
-									</button>
-
-									<button
-										type="button"
-										onClick={nextImage}
-										className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition-colors"
-										aria-label="Next image"
-									>
-										<ChevronRight className="w-6 h-6" />
-									</button>
-
-									<div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
-										{event.media.map((url, index) => (
+				<div className="flex flex-col gap-6">
+					<Panel
+						title="Flyer"
+						flush
+						actions={
+							event.media.length > 1 && (
+								<span className="text-xs tabular-nums text-muted-foreground">
+									{imageIndex + 1} / {event.media.length}
+								</span>
+							)
+						}
+					>
+						{event.media.length === 0 ? (
+							<p className="px-4 py-6 text-sm text-muted-foreground">
+								No images.
+							</p>
+						) : (
+							<div className="flex flex-col gap-3 p-3">
+								<a
+									href={event.media[imageIndex]}
+									target="_blank"
+									rel="noopener noreferrer"
+									className="flex aspect-[4/5] items-center justify-center overflow-hidden rounded-md bg-muted"
+								>
+									<img
+										src={event.media[imageIndex]}
+										alt={`${event.title} flyer ${imageIndex + 1}`}
+										className="max-h-full max-w-full object-contain"
+									/>
+								</a>
+								{event.media.length > 1 && (
+									<div className="flex gap-2 overflow-x-auto">
+										{event.media.map((url, i) => (
 											<button
-												type="button"
 												key={url}
-												onClick={() => setCurrentImageIndex(index)}
-												className={`h-2 rounded-full transition-all ${
-													index === currentImageIndex
-														? "bg-white w-6"
-														: "bg-white/50 hover:bg-white/75 w-2"
-												}`}
-												aria-label={`Go to image ${index + 1}`}
-											/>
+												type="button"
+												onClick={() => setImageIndex(i)}
+												aria-label={`Show image ${i + 1}`}
+												className={cn(
+													"size-12 shrink-0 overflow-hidden rounded border bg-muted transition-opacity",
+													i === imageIndex
+														? "ring-2 ring-foreground ring-offset-1 ring-offset-background"
+														: "opacity-60 hover:opacity-100",
+												)}
+											>
+												<img
+													src={url}
+													alt=""
+													className="size-full object-cover"
+												/>
+											</button>
 										))}
 									</div>
-								</>
-							)}
-						</div>
-					)}
-
-					<div className="space-y-6">
-						<h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-							Event Details
-						</h2>
-
-						<div className="space-y-4">
-							<div className="flex items-start gap-3">
-								<Calendar className="w-5 h-5 text-ucr-blue mt-0.5 shrink-0" />
-								<div className="flex-1">
-									<div className="font-semibold flex items-center">
-										Date & Time
-										{getConfidenceBadge((event as any).confidence?.start_at)}
-									</div>
-									<div className="text-muted-foreground">
-										{startDate ? (
-											<>
-												{startDate.toLocaleDateString("en-US", {
-													weekday: "long",
-													year: "numeric",
-													month: "long",
-													day: "numeric",
-												})}
-												<br />
-												{startDate.toLocaleTimeString("en-US", {
-													hour: "numeric",
-													minute: "2-digit",
-												})}
-												{endDate && (
-													<>
-														{" "}
-														-{" "}
-														{endDate.toLocaleTimeString("en-US", {
-															hour: "numeric",
-															minute: "2-digit",
-														})}
-													</>
-												)}
-											</>
-										) : (
-											"Date TBD"
-										)}
-									</div>
-								</div>
+								)}
 							</div>
+						)}
+					</Panel>
 
-							<div className="flex items-start gap-3">
-								<MapPin className="w-5 h-5 text-ucr-blue mt-0.5 shrink-0" />
-								<div className="flex-1">
-									<div className="font-semibold flex items-center">
-										Location
-										{getConfidenceBadge((event as any).confidence?.location)}
-									</div>
-									<div className="text-muted-foreground">
-										{event.location?.name || "Location TBD"}
-									</div>
-								</div>
-							</div>
-
-							{event.description && (
-								<div>
-									<div className="font-semibold mb-1 flex items-center">
-										Description
-										{getConfidenceBadge((event as any).confidence?.description)}
-									</div>
-									<p className="text-muted-foreground leading-relaxed">
-										{event.description}
-									</p>
-								</div>
-							)}
-
-							<a
-								href={event.original_post}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="inline-flex items-center gap-2 px-4 py-2 bg-ucr-blue text-white rounded-lg hover:opacity-90 transition-opacity w-fit"
-							>
-								<span>
-									View on{" "}
-									{event.source === "instagram" ? "Instagram" : "Source"}
-								</span>
-								<ExternalLink className="w-4 h-4" />
-							</a>
-						</div>
-					</div>
+					<Panel title="Metadata" flush>
+						<Properties
+							items={[
+								["ID", <Mono key="id">{event.id}</Mono>],
+								[
+									"Source",
+									event.original_post ? (
+										<ExternalText key="v5" href={event.original_post}>
+											{event.original_post.replace(/^https?:\/\/(www\.)?/, "")}
+										</ExternalText>
+									) : null,
+								],
+								["Images", event.media.length],
+								["Created", formatDateTime(event.created_at)],
+							]}
+						/>
+					</Panel>
 				</div>
-
-				<Separator />
-
-				<div className="space-y-6">
-					<h2 className="text-xl font-semibold text-gray-900 dark:text-white">
-						Admin Metadata
-					</h2>
-
-					<div className="grid gap-6 lg:grid-cols-2">
-						<div className="space-y-4">
-							<div>
-								<div className="font-semibold mb-2">Timestamps</div>
-								<div className="text-sm text-muted-foreground space-y-1">
-									<div>
-										<span className="font-medium">Created:</span>{" "}
-										{createdAt?.toLocaleString() || "N/A"}
-									</div>
-								</div>
-							</div>
-
-							<div>
-								<div className="font-semibold mb-2">Source Data</div>
-								<div className="text-sm text-muted-foreground space-y-2">
-									<div>
-										<span className="font-medium">Post URL:</span>{" "}
-										<a
-											href={event.original_post}
-											target="_blank"
-											rel="noopener noreferrer"
-											className="text-ucr-blue dark:text-ucr-yellow hover:underline break-all"
-										>
-											{event.original_post}
-										</a>
-									</div>
-									<div>
-										<span className="font-medium">Image URLs:</span>{" "}
-										{event.media.length} images
-									</div>
-									{event.organizations && event.organizations.length > 0 && (
-										<div>
-											<span className="font-medium">Organizations:</span>{" "}
-											{event.organizations.join(", ")}
-										</div>
-									)}
-									{event.organizationIds &&
-										event.organizationIds.length > 0 && (
-											<div>
-												<span className="font-medium">Organization IDs:</span>{" "}
-												{event.organizationIds.join(", ")}
-											</div>
-										)}
-								</div>
-							</div>
-						</div>
-
-						<div>
-							<div className="p-3 bg-gray-50 dark:bg-gray-900 rounded-t-lg border border-gray-200 dark:border-gray-800">
-								<div className="font-semibold text-gray-900 dark:text-gray-100">
-									LLM Extraction Evidence
-								</div>
-							</div>
-							<div className="bg-white dark:bg-gray-950 p-5 rounded-b-lg border-x border-b border-gray-200 dark:border-gray-800">
-								{(() => {
-									const evidence = (event as any).evidence || {};
-									const entries = Object.entries(evidence);
-
-									if (entries.length === 0) {
-										return (
-											<p className="text-sm text-gray-500 dark:text-gray-400 italic">
-												No evidence data available
-											</p>
-										);
-									}
-
-									return (
-										<div className="space-y-4">
-											{entries.map(([key, value]) => (
-												<div
-													key={key}
-													className="pb-4 border-b border-gray-100 dark:border-gray-800 last:border-0 last:pb-0"
-												>
-													<div className="flex items-start gap-2 mb-2">
-														<Badge
-															variant="outline"
-															className="font-mono text-xs bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-700"
-														>
-															{key.replace(/_/g, " ")}
-														</Badge>
-													</div>
-													<div className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed pl-3 border-l-2 border-gray-300 dark:border-gray-700">
-														{typeof value === "string" ? (
-															<p>{value}</p>
-														) : (
-															<pre className="font-mono text-xs whitespace-pre-wrap wrap-break-word bg-gray-50 dark:bg-gray-900 p-3 rounded border border-gray-200 dark:border-gray-800">
-																{JSON.stringify(value, null, 2)}
-															</pre>
-														)}
-													</div>
-												</div>
-											))}
-										</div>
-									);
-								})()}
-							</div>
-						</div>
-					</div>
-				</div>
-
-				{isEditMode && (
-					<EventEditForm event={event} onCancel={() => setIsEditMode(false)} />
-				)}
 			</div>
+
+			<Sheet open={editing} onOpenChange={setEditing}>
+				<SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+					<SheetHeader>
+						<SheetTitle>Edit event</SheetTitle>
+						<SheetDescription>
+							Saving isn't wired up yet. Save shows the request it will send.
+						</SheetDescription>
+					</SheetHeader>
+					<div className="px-4 pb-6">
+						<EventEditForm
+							event={event as unknown as RawEvent}
+							onCancel={() => setEditing(false)}
+						/>
+					</div>
+				</SheetContent>
+			</Sheet>
 		</div>
 	);
 }

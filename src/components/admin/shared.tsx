@@ -2,12 +2,11 @@ import { Link } from "@tanstack/react-router";
 import { FlaskConical } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
-import {
-	type AlertSeverity,
-	type FeedbackStatus,
-	type JobStatus,
-	MOCK_NOW,
-	type RawPostStatus,
+import type {
+	AlertSeverity,
+	FeedbackStatus,
+	JobStatus,
+	RawPostStatus,
 } from "@/data/mock/admin";
 import { cn } from "@/lib/utils";
 
@@ -15,8 +14,14 @@ import { cn } from "@/lib/utils";
 // Formatting helpers
 // ============================================
 
-/** "5m ago", "3h ago", "2d ago" relative to MOCK_NOW (swap to Date.now() with real data) */
-export const timeAgo = (iso: string | null | undefined, now = MOCK_NOW) => {
+/**
+ * "5m ago", "3h ago", "2d ago". Pages backed by real data use the current time;
+ * mock pages show their fixed sample dates relative to now.
+ */
+export const timeAgo = (
+	iso: string | null | undefined,
+	now: Date = new Date(),
+) => {
 	if (!iso) return "—";
 	const diff = now.getTime() - new Date(iso).getTime();
 	const future = diff < 0;
@@ -45,7 +50,7 @@ export const formatDateTime = (iso: string | null | undefined) =>
 export const formatDuration = (
 	start: string | null,
 	end: string | null,
-	now = MOCK_NOW,
+	now: Date = new Date(),
 ) => {
 	if (!start) return "—";
 	const ms = (end ? new Date(end) : now).getTime() - new Date(start).getTime();
@@ -88,6 +93,7 @@ export const ToneBadge = ({
 const jobTone: Record<JobStatus, Tone> = {
 	queued: "gray",
 	running: "blue",
+	paused: "amber",
 	succeeded: "green",
 	partial: "amber",
 	failed: "red",
@@ -317,8 +323,8 @@ export const FilterPills = <T extends string>({
 				className={cn(
 					"rounded-full border px-3 py-1 text-xs font-medium transition-colors",
 					value === o.value
-						? "border-ucr-blue bg-ucr-blue text-white dark:border-ucr-gold dark:bg-ucr-gold dark:text-black"
-						: "hover:bg-muted",
+						? "border-foreground bg-foreground text-background"
+						: "text-muted-foreground hover:bg-muted hover:text-foreground",
 				)}
 			>
 				{o.label}
@@ -351,3 +357,30 @@ export const useMockNotice = () => {
 	) : null;
 	return [node, setMsg] as const;
 };
+
+/** Small toast for real actions: success or error text, hides after 5s. */
+export const useNotice = () => {
+	const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(
+		null,
+	);
+	useEffect(() => {
+		if (!msg) return;
+		const t = setTimeout(() => setMsg(null), 5000);
+		return () => clearTimeout(t);
+	}, [msg]);
+	const node = msg ? (
+		<output
+			className={cn(
+				"fixed bottom-6 right-6 z-50 block max-w-md rounded-lg border bg-background p-3 text-sm shadow-xl",
+				msg.error && "border-red-300 text-red-700 dark:text-red-300",
+			)}
+		>
+			{msg.text}
+		</output>
+	) : null;
+	const notify = (text: string, error = false) => setMsg({ text, error });
+	return [node, notify] as const;
+};
+
+export const errorText = (e: unknown) =>
+	e instanceof Error ? e.message : "Something went wrong";

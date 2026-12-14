@@ -44,7 +44,7 @@ export const eventsColumns: ColumnDef<Events, any>[] = [
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Events, Events["title"]>) => (
-			<div className="hover:cursor-pointer">
+			<div>
 				{props.getValue().length > 25
 					? `${props.getValue().substring(0, 20)}..`
 					: props.getValue()}
@@ -59,7 +59,7 @@ export const eventsColumns: ColumnDef<Events, any>[] = [
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Events, Events["organization"]>) => (
-			<div className="hover:cursor-pointer">{props.getValue()}</div>
+			<div>{props.getValue()}</div>
 		),
 		enableSorting: true,
 	},
@@ -69,9 +69,7 @@ export const eventsColumns: ColumnDef<Events, any>[] = [
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Events, Events["startAt"]>) => (
-			<div className="hover:cursor-pointer">
-				{props.getValue()?.toLocaleString()}
-			</div>
+			<div>{props.getValue()?.toLocaleString()}</div>
 		),
 		enableSorting: true,
 	},
@@ -81,9 +79,7 @@ export const eventsColumns: ColumnDef<Events, any>[] = [
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Events, Events["endAt"]>) => (
-			<div className="hover:cursor-pointer">
-				{props.getValue()?.toLocaleString()}
-			</div>
+			<div>{props.getValue()?.toLocaleString()}</div>
 		),
 		enableSorting: true,
 	},
@@ -107,7 +103,7 @@ export const eventsColumns: ColumnDef<Events, any>[] = [
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Events, Events["location"]>) => (
-			<div className="hover:cursor-pointer">
+			<div>
 				{props.getValue()
 					? props.getValue()!.length > 25
 						? `${props.getValue()!.substring(0, 20)}..`
@@ -123,9 +119,7 @@ export const eventsColumns: ColumnDef<Events, any>[] = [
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Events, Events["createdAt"]>) => (
-			<div className="hover:cursor-pointer">
-				{props.getValue()?.toLocaleString()}
-			</div>
+			<div>{props.getValue()?.toLocaleString()}</div>
 		),
 		enableSorting: true,
 	},

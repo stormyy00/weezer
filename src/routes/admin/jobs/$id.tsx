@@ -1,29 +1,30 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Copy, RotateCcw, Square } from "lucide-react";
 import { useState } from "react";
 import { EntityLink } from "@/components/admin/entity-link";
 import {
+	errorText,
 	FilterPills,
 	formatDateTime,
 	formatDuration,
 	JobStatusBadge,
 	KeyValue,
-	MockBanner,
 	PageHeader,
 	ProgressBar,
 	Section,
 	StatCard,
 	ToneBadge,
-	useMockNotice,
+	timeAgo,
+	useNotice,
 } from "@/components/admin/shared";
 import { Button } from "@/components/ui/button";
 import {
-	getMockJob,
 	JOB_TYPE_LABELS,
 	type JobItemKind,
 	type JobLogLevel,
-	MOCK_ALERTS,
 } from "@/data/mock/admin";
+import { cancelJob, getAdminJob, rerunJob } from "@/fn/jobs";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/jobs/$id")({
@@ -33,7 +34,9 @@ export const Route = createFileRoute("/admin/jobs/$id")({
 const actionTone = {
 	created: "green",
 	updated: "blue",
+	scraped: "blue",
 	skipped: "gray",
+	rate_limited: "amber",
 	failed: "red",
 } as const;
 
@@ -46,17 +49,52 @@ const profileTone = {
 
 function RouteComponent() {
 	const { id } = Route.useParams();
-	const job = getMockJob(id);
 	const [logLevel, setLogLevel] = useState<"all" | JobLogLevel>("all");
 	const [itemKind, setItemKind] = useState<"all" | JobItemKind>("all");
-	const [notice, notify] = useMockNotice();
+	const [notice, notify] = useNotice();
+	const navigate = useNavigate();
+	const qc = useQueryClient();
+
+	const query = useQuery({
+		queryKey: ["admin-job", id],
+		queryFn: () => getAdminJob({ data: { id } }),
+		refetchInterval: (q) => {
+			const status = q.state.data?.job.status;
+			return status === "running" || status === "queued" || status === "paused"
+				? 3000
+				: false;
+		},
+	});
+	const cancel = useMutation({
+		mutationFn: () => cancelJob({ data: { id } }),
+		onSuccess: () => {
+			notify("Cancel requested. A running job stops at its next checkpoint.");
+			qc.invalidateQueries({ queryKey: ["admin-job", id] });
+		},
+		onError: (e) => notify(errorText(e), true),
+	});
+	const rerun = useMutation({
+		mutationFn: () => rerunJob({ data: { id } }),
+		onSuccess: ({ id: newId }) =>
+			navigate({ to: "/admin/jobs/$id", params: { id: newId } }),
+		onError: (e) => notify(errorText(e), true),
+	});
+
+	if (query.isLoading) {
+		return <div className="p-6 text-muted-foreground">Loading job…</div>;
+	}
+	const job = query.data?.job;
 
 	if (!job) {
 		return (
 			<div className="p-6">
 				<div className="rounded-2xl border border-dashed p-10 text-center">
 					<h1 className="text-xl font-semibold">Job not found</h1>
-					<p className="mt-2 text-muted-foreground">No job with id {id}.</p>
+					<p className="mt-2 text-muted-foreground">
+						{query.error
+							? `Could not load job: ${errorText(query.error)}`
+							: `No job with id ${id}.`}
+					</p>
 					<Button asChild className="mt-4">
 						<Link to="/admin/jobs">Back to jobs</Link>
 					</Button>
@@ -65,14 +103,17 @@ function RouteComponent() {
 		);
 	}
 
-	const alerts = MOCK_ALERTS.filter((a) => a.links.jobId === job.id);
+	const alerts = query.data?.alerts ?? [];
 	const logs = job.logs.filter(
 		(l) => logLevel === "all" || l.level === logLevel,
 	);
 	const items = job.items.filter(
 		(i) => itemKind === "all" || i.kind === itemKind,
 	);
-	const isActive = job.status === "running" || job.status === "queued";
+	const isActive =
+		job.status === "running" ||
+		job.status === "queued" ||
+		job.status === "paused";
 
 	return (
 		<div className="flex flex-col gap-6 p-4 md:p-6">
@@ -84,13 +125,14 @@ function RouteComponent() {
 			</Link>
 			<PageHeader
 				title={JOB_TYPE_LABELS[job.type]}
-				description={`${job.id} · ${job.trigger === "manual" ? `started by ${job.triggeredBy}` : "scheduled run"} · ${formatDateTime(job.startedAt)}`}
+				description={`${job.id.slice(0, 8)} · ${job.trigger === "manual" ? `started by ${job.triggeredBy ?? "an admin"}` : "scheduled run"} · ${formatDateTime(job.startedAt ?? job.createdAt)}`}
 				actions={
 					isActive ? (
 						<Button
 							variant="destructive"
 							size="sm"
-							onClick={() => notify(`POST /api/jobs/${job.id}/cancel`)}
+							disabled={cancel.isPending}
+							onClick={() => cancel.mutate()}
 						>
 							<Square /> Cancel job
 						</Button>
@@ -98,19 +140,14 @@ function RouteComponent() {
 						<Button
 							variant="outline"
 							size="sm"
-							onClick={() =>
-								notify(
-									`POST /api/jobs ${JSON.stringify({ type: job.type, params: job.params })}`,
-								)
-							}
+							disabled={rerun.isPending}
+							onClick={() => rerun.mutate()}
 						>
 							<RotateCcw /> Run again with same params
 						</Button>
 					)
 				}
 			/>
-			<MockBanner />
-
 			<div className="flex flex-wrap items-center gap-3">
 				<JobStatusBadge status={job.status} />
 				{job.currentStep && (
@@ -118,7 +155,20 @@ function RouteComponent() {
 						{job.currentStep}
 					</span>
 				)}
+				{job.parentJobId && (
+					<EntityLink kind="job" id={job.parentJobId}>
+						Started by an earlier job
+					</EntityLink>
+				)}
 			</div>
+			{job.status === "paused" && job.resumeAt && (
+				<div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200">
+					Instagram rate limited this run. It resumes on its own{" "}
+					{timeAgo(job.resumeAt)} at the same profile (cooldown{" "}
+					{job.cooldownsUsed ?? 1}; the default ladder is 15, 30, then 60
+					minutes). Cancel it to stop for good.
+				</div>
+			)}
 			<div>
 				<ProgressBar
 					done={job.progress.done}
@@ -189,14 +239,20 @@ function RouteComponent() {
 							<div className="divide-y">
 								{items.map((i) => (
 									<div
-										key={`${i.kind}-${i.id}`}
+										key={i.key ?? `${i.kind}-${i.id}-${i.action}`}
 										className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
 									>
 										<div className="flex items-center gap-2 min-w-0">
-											<ToneBadge t={actionTone[i.action]}>{i.action}</ToneBadge>
-											<EntityLink kind={i.kind} id={i.id} icon>
-												{i.label}
-											</EntityLink>
+											<ToneBadge t={actionTone[i.action]}>
+												{i.action.replace("_", " ")}
+											</ToneBadge>
+											{i.id ? (
+												<EntityLink kind={i.kind} id={i.id} icon>
+													{i.label}
+												</EntityLink>
+											) : (
+												<span>{i.label}</span>
+											)}
 										</div>
 										{i.detail && (
 											<span className="text-xs text-muted-foreground">
@@ -210,32 +266,36 @@ function RouteComponent() {
 					</Section>
 
 					{job.profiles.length > 0 && (
-						<Section title={`Profiles (${job.profiles.length} shown)`}>
+						<Section title={`Profiles (${job.profiles.length})`}>
 							<table className="w-full text-sm">
 								<thead className="text-left text-xs uppercase text-muted-foreground">
 									<tr>
 										<th className="pb-2 font-medium">Organization</th>
 										<th className="pb-2 font-medium">Status</th>
 										<th className="pb-2 font-medium text-right">Posts</th>
-										<th className="pb-2 font-medium text-right">Events</th>
-										<th className="pb-2 font-medium text-right">Time</th>
 									</tr>
 								</thead>
 								<tbody className="divide-y">
 									{job.profiles.map((p) => (
-										<tr key={p.handle}>
+										<tr key={p.orgName}>
 											<td className="py-2">
-												<EntityLink kind="organization" id={p.orgId}>
-													{p.orgName}
-												</EntityLink>
-												<a
-													href={`https://instagram.com/${p.handle}`}
-													target="_blank"
-													rel="noopener noreferrer"
-													className="ml-2 text-xs text-muted-foreground hover:underline"
-												>
-													@{p.handle}
-												</a>
+												{p.orgId ? (
+													<EntityLink kind="organization" id={p.orgId}>
+														{p.orgName}
+													</EntityLink>
+												) : (
+													<span>{p.orgName}</span>
+												)}
+												{p.handle && (
+													<a
+														href={`https://instagram.com/${p.handle}`}
+														target="_blank"
+														rel="noopener noreferrer"
+														className="ml-2 text-xs text-muted-foreground hover:underline"
+													>
+														@{p.handle}
+													</a>
+												)}
 											</td>
 											<td className="py-2">
 												<ToneBadge t={profileTone[p.status]}>
@@ -244,12 +304,6 @@ function RouteComponent() {
 											</td>
 											<td className="py-2 text-right tabular-nums">
 												{p.postsFetched}
-											</td>
-											<td className="py-2 text-right tabular-nums">
-												{p.eventsCreated}
-											</td>
-											<td className="py-2 text-right tabular-nums">
-												{(p.durationMs / 1000).toFixed(1)}s
 											</td>
 										</tr>
 									))}
@@ -275,7 +329,10 @@ function RouteComponent() {
 					>
 						<ol className="flex flex-col gap-1 rounded-md bg-neutral-950 p-3 font-mono text-xs text-neutral-200">
 							{logs.map((l) => (
-								<li key={`${l.at}-${l.message}`} className="flex gap-3">
+								<li
+									key={l.key ?? `${l.at}-${l.message}`}
+									className="flex gap-3"
+								>
 									<span className="text-neutral-500 shrink-0">
 										{new Date(l.at).toLocaleTimeString("en-US", {
 											timeZone: "America/Los_Angeles",
@@ -317,8 +374,6 @@ function RouteComponent() {
 								Finished: formatDateTime(job.finishedAt),
 								Duration: formatDuration(job.startedAt, job.finishedAt),
 								Worker: job.worker.host,
-								Version: job.worker.version,
-								"LLM model": job.worker.llmModel ?? "—",
 							}}
 						/>
 					</Section>

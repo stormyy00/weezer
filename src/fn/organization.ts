@@ -4,8 +4,8 @@ import { asc, desc, eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { organizations } from "@/db/schemas";
-import { Organization } from "../data/table/organization";
 import { authenticate } from "@/middleware/auth";
+import type { Organization } from "../data/table/organization";
 
 export type OrganizationSocials = {
 	instagram?: string | null;
@@ -161,6 +161,8 @@ export const getOrganizationsAdmin = createServerFn()
 				name: organizations.name,
 				socials: organizations.socials,
 				bio: organizations.bio,
+				logoUrl: organizations.logoUrl,
+				category: organizations.category,
 				profileUrl: organizations.profileUrl,
 				status: organizations.status,
 				createdAt: organizations.createdAt,

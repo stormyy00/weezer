@@ -1,14 +1,15 @@
+import { Check, Share2 } from "lucide-react";
+import { usePostHog } from "posthog-js/react";
 import { useState } from "react";
-import { Share2, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
-import { copyShareUrl, type ShareType } from "@/lib/share";
-import { UploadIcon, CheckIcon } from "./icons";
+import { Button } from "@/components/ui/button";
 import {
 	updateEventSharedCount,
 	updateOraganizationSharedCount,
 } from "@/fn/stats";
+import { copyShareUrl, type ShareType } from "@/lib/share";
+import { cn } from "@/lib/utils";
+import { CheckIcon, UploadIcon } from "./icons";
 
 interface ShareButtonProps {
 	id: string;
@@ -30,11 +31,15 @@ export function ShareButton({
 	size = "default",
 }: ShareButtonProps) {
 	const [copied, setCopied] = useState(false);
+	const posthog = usePostHog();
 
 	const handleShare = async () => {
 		const success = await copyShareUrl({ id, type });
 
 		if (success) {
+			// Daily share trends for the admin Statistics page come from PostHog;
+			// the DB counter below keeps the all-time total.
+			posthog?.capture("shared", { type, id, method: "copy_link" });
 			// Update share count in database
 			type === "event"
 				? await updateEventSharedCount({ data: { eventId: id } })
@@ -76,6 +81,7 @@ export function ShareButton({
 	if (variant === "icon") {
 		return (
 			<button
+				type="button"
 				onClick={handleShare}
 				className={cn(
 					"inline-flex items-center justify-center rounded-md transition-colors",

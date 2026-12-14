@@ -7,6 +7,8 @@ export type Organization = {
 	id: string;
 	name: string;
 	bio: string;
+	logoUrl?: string | null;
+	category?: string | null;
 	instagramHandle: string;
 	profileUrl: string;
 	status: number;
@@ -47,7 +49,7 @@ export const organizationColumns: ColumnDef<Organization, any>[] = [
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Organization, Organization["name"]>) => (
-			<div className="hover:cursor-pointer">
+			<div>
 				{props.getValue().length > 25
 					? `${props.getValue().substring(0, 20)}..`
 					: props.getValue()}
@@ -63,7 +65,7 @@ export const organizationColumns: ColumnDef<Organization, any>[] = [
 		enableColumnFilter: true,
 		cell: (
 			props: CellContext<Organization, Organization["instagramHandle"]>,
-		) => <div className="hover:cursor-pointer">{props.getValue()}</div>,
+		) => <div>{props.getValue()}</div>,
 		enableSorting: true,
 	},
 	//     {
@@ -72,7 +74,7 @@ export const organizationColumns: ColumnDef<Organization, any>[] = [
 	//     filterFn: "includesString",
 	//     enableColumnFilter: true,
 	//     cell: (props: CellContext<Organization, Organization["profileUrl"]>) => (
-	//       <div className="hover:cursor-pointer">{props.getValue()}</div>
+	//       <div>{props.getValue()}</div>
 	//     ),
 	//     enableSorting: true,
 	//   },
@@ -102,7 +104,7 @@ export const organizationColumns: ColumnDef<Organization, any>[] = [
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Organization, Organization["totalPosts"]>) => (
-			<div className="hover:cursor-pointer">{props.getValue()}</div>
+			<div>{props.getValue()}</div>
 		),
 		enableSorting: true,
 	},
@@ -112,7 +114,7 @@ export const organizationColumns: ColumnDef<Organization, any>[] = [
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Organization, Organization["totalEvents"]>) => (
-			<div className="hover:cursor-pointer">{props.getValue()}</div>
+			<div>{props.getValue()}</div>
 		),
 		enableSorting: true,
 	},
@@ -122,9 +124,7 @@ export const organizationColumns: ColumnDef<Organization, any>[] = [
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Organization, Organization["createdAt"]>) => (
-			<div className="hover:cursor-pointer">
-				{props.getValue().toLocaleDateString()}
-			</div>
+			<div>{props.getValue().toLocaleDateString()}</div>
 		),
 		enableSorting: true,
 	},
@@ -134,7 +134,7 @@ export const organizationColumns: ColumnDef<Organization, any>[] = [
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Organization, Organization["lastScrapedAt"]>) => (
-			<div className="hover:cursor-pointer">
+			<div>
 				{props.getValue()?.toLocaleDateString() || (
 					<span className="text-muted-foreground">N/A</span>
 				)}
