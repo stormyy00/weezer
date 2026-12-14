@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { setResponseHeaders } from "@tanstack/react-start/server";
+import { setResponseHeader } from "@tanstack/react-start/server";
 import { asc, desc, eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -83,9 +83,10 @@ export type OrganizationPublic = {
 
 export const getOrganizationsPublic = createServerFn({ method: "GET" }).handler(
 	async (): Promise<OrganizationPublic[]> => {
-		setResponseHeaders({
-			"Cache-Control": "public, s-maxage=3600, stale-while-revalidate=300",
-		});
+		setResponseHeader(
+			"Cache-Control",
+			"public, s-maxage=3600, stale-while-revalidate=300",
+		);
 
 		const result = await db
 			.select({
