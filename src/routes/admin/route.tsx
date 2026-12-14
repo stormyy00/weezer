@@ -1,10 +1,20 @@
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import DashboardLayout from "@/components/admin/layout";
+import { getServerSession } from "@/fn/auth";
 import { SearchProvider } from "@/hooks/use-search";
 import { authMiddleware, isAdmin } from "@/middleware/auth";
-import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/admin")({
 	component: RouteComponent,
+	// Runs on the first load (server) and on every client-side navigation into
+	// /admin, so the layout never renders for a signed-out or non-admin user.
+	beforeLoad: async () => {
+		const session = await getServerSession();
+		if (!session || session.user.role !== "admin") {
+			throw redirect({ to: "/adminlogin" });
+		}
+		return { user: session.user };
+	},
 	server: {
 		middleware: [authMiddleware, isAdmin],
 	},
@@ -13,7 +23,9 @@ export const Route = createFileRoute("/admin")({
 function RouteComponent() {
 	return (
 		<SearchProvider>
-			<DashboardLayout children={<Outlet />} />
+			<DashboardLayout>
+				<Outlet />
+			</DashboardLayout>
 		</SearchProvider>
 	);
 }

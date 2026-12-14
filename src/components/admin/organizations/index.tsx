@@ -16,6 +16,7 @@ import { useState } from "react";
 import DataTableBulkActions from "@/components/admin/table/actions";
 import DataTable from "@/components/admin/table/data-table";
 import DataTablePagination from "@/components/admin/table/pagination";
+import { OrgPreview } from "@/components/admin/table/row-previews";
 import DataTableToolbar from "@/components/admin/table/toolbar";
 import { ORG_FILTERS } from "@/data/table/filters";
 import {
@@ -84,8 +85,13 @@ const Dashboard = () => {
 				searchKey="name"
 				filters={ORG_FILTERS}
 			/>
-			<div className="overflow-hidden rounded-md border">
-				<DataTable table={table} isLoading={isLoading} isError={error} />
+			<div className="overflow-hidden rounded-lg border">
+				<DataTable
+					table={table}
+					isLoading={isLoading}
+					isError={error}
+					renderExpanded={(row) => <OrgPreview org={row.original} />}
+				/>
 			</div>
 			<DataTablePagination table={table} className="mt-auto" />
 			<DataTableBulkActions table={table} entity="organization" />

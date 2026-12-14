@@ -323,8 +323,8 @@ export const FilterPills = <T extends string>({
 				className={cn(
 					"rounded-full border px-3 py-1 text-xs font-medium transition-colors",
 					value === o.value
-						? "border-ucr-blue bg-ucr-blue text-white dark:border-ucr-gold dark:bg-ucr-gold dark:text-black"
-						: "hover:bg-muted",
+						? "border-foreground bg-foreground text-background"
+						: "text-muted-foreground hover:bg-muted hover:text-foreground",
 				)}
 			>
 				{o.label}

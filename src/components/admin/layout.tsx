@@ -17,6 +17,18 @@ import { MoonIcon, SunIcon } from "../ui/icons";
 import NotificationsBell from "./notifications-bell";
 import DashboardSidebar from "./sidebar/sidebar";
 
+/** "raw-posts" -> "Raw posts"; long ids are shortened instead of title-cased. */
+const crumbLabel = (segment: string) => {
+	if (/^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(segment)) {
+		return <span className="font-mono text-xs">{segment.slice(0, 8)}</span>;
+	}
+	if (/\d/.test(segment)) {
+		return <span className="font-mono text-xs">{segment}</span>;
+	}
+	const words = segment.replace(/-/g, " ");
+	return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
 const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
 	const { pathname } = useLocation();
 	const { theme, setTheme } = useTheme();
@@ -50,12 +62,10 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
 										<Fragment key={href}>
 											<BreadcrumbItem>
 												{isLast ? (
-													<BreadcrumbPage className="capitalize">
-														{segment}
-													</BreadcrumbPage>
+													<BreadcrumbPage>{crumbLabel(segment)}</BreadcrumbPage>
 												) : (
-													<BreadcrumbLink asChild className="capitalize">
-														<Link to={href}>{segment}</Link>
+													<BreadcrumbLink asChild>
+														<Link to={href}>{crumbLabel(segment)}</Link>
 													</BreadcrumbLink>
 												)}
 											</BreadcrumbItem>
