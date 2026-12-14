@@ -1,6 +1,7 @@
-import { CellContext, Row, Table, type ColumnDef } from "@tanstack/react-table";
-import { Checkbox } from "@/components/ui/checkbox";
+import type { CellContext, ColumnDef, Row, Table } from "@tanstack/react-table";
+import { OrgStatusBadge } from "@/components/admin/shared";
 import { DataTableRowActions } from "@/components/admin/table/data-row-actions";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export type Organization = {
 	id: string;
@@ -38,10 +39,7 @@ export const generateSelect = <TData extends object>() => ({
 	enableHiding: false,
 });
 
-export const organizationColumns: ColumnDef<
-	Organization,
-	keyof Organization
->[] = [
+export const organizationColumns: ColumnDef<Organization, any>[] = [
 	generateSelect(),
 	{
 		accessorKey: "name",
@@ -81,12 +79,22 @@ export const organizationColumns: ColumnDef<
 	{
 		accessorKey: "status",
 		header: "Status",
-		filterFn: "includesString",
+		filterFn: (row, id, value: string[]) =>
+			value.includes(String(row.getValue(id))),
 		enableColumnFilter: true,
 		cell: (props: CellContext<Organization, Organization["status"]>) => (
-			<div className="hover:cursor-pointer">{props.getValue()}</div>
+			<OrgStatusBadge status={props.getValue()} />
 		),
 		enableSorting: true,
+	},
+	{
+		id: "hasInstagram",
+		accessorFn: (row) => (row.instagramHandle ? "yes" : "no"),
+		header: () => null,
+		cell: () => null,
+		filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
+		enableHiding: false,
+		enableSorting: false,
 	},
 	{
 		accessorKey: "totalPosts",
