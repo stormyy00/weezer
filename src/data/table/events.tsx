@@ -1,6 +1,6 @@
-import { CellContext, Row, Table, type ColumnDef } from "@tanstack/react-table";
-import { Checkbox } from "@/components/ui/checkbox";
+import type { CellContext, ColumnDef, Row, Table } from "@tanstack/react-table";
 import { DataTableRowActions } from "@/components/admin/table/data-row-actions";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export type Events = {
 	id: string;
@@ -36,7 +36,7 @@ export const generateSelect = <TData extends object>() => ({
 	enableHiding: false,
 });
 
-export const eventsColumns: ColumnDef<Events, keyof Events>[] = [
+export const eventsColumns: ColumnDef<Events, any>[] = [
 	generateSelect(),
 	{
 		accessorKey: "title",
@@ -44,7 +44,7 @@ export const eventsColumns: ColumnDef<Events, keyof Events>[] = [
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Events, Events["title"]>) => (
-			<div className="hover:cursor-pointer">
+			<div>
 				{props.getValue().length > 25
 					? `${props.getValue().substring(0, 20)}..`
 					: props.getValue()}
@@ -59,7 +59,7 @@ export const eventsColumns: ColumnDef<Events, keyof Events>[] = [
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Events, Events["organization"]>) => (
-			<div className="hover:cursor-pointer">{props.getValue()}</div>
+			<div>{props.getValue()}</div>
 		),
 		enableSorting: true,
 	},
@@ -69,9 +69,7 @@ export const eventsColumns: ColumnDef<Events, keyof Events>[] = [
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Events, Events["startAt"]>) => (
-			<div className="hover:cursor-pointer">
-				{props.getValue()?.toLocaleString()}
-			</div>
+			<div>{props.getValue()?.toLocaleString()}</div>
 		),
 		enableSorting: true,
 	},
@@ -81,11 +79,23 @@ export const eventsColumns: ColumnDef<Events, keyof Events>[] = [
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Events, Events["endAt"]>) => (
-			<div className="hover:cursor-pointer">
-				{props.getValue()?.toLocaleString()}
-			</div>
+			<div>{props.getValue()?.toLocaleString()}</div>
 		),
 		enableSorting: true,
+	},
+	{
+		id: "when",
+		accessorFn: (row) =>
+			!row.startAt
+				? "tbd"
+				: row.startAt.getTime() >= Date.now()
+					? "upcoming"
+					: "past",
+		header: () => null,
+		cell: () => null,
+		filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
+		enableHiding: false,
+		enableSorting: false,
 	},
 	{
 		accessorKey: "location",
@@ -93,7 +103,7 @@ export const eventsColumns: ColumnDef<Events, keyof Events>[] = [
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Events, Events["location"]>) => (
-			<div className="hover:cursor-pointer">
+			<div>
 				{props.getValue()
 					? props.getValue()!.length > 25
 						? `${props.getValue()!.substring(0, 20)}..`
@@ -109,9 +119,7 @@ export const eventsColumns: ColumnDef<Events, keyof Events>[] = [
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Events, Events["createdAt"]>) => (
-			<div className="hover:cursor-pointer">
-				{props.getValue()?.toLocaleString()}
-			</div>
+			<div>{props.getValue()?.toLocaleString()}</div>
 		),
 		enableSorting: true,
 	},

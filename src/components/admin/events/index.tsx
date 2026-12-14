@@ -1,6 +1,5 @@
+import { useQuery } from "@tanstack/react-query";
 import {
-	type SortingState,
-	type VisibilityState,
 	type ColumnFiltersState,
 	getCoreRowModel,
 	getFacetedRowModel,
@@ -8,26 +7,30 @@ import {
 	getFilteredRowModel,
 	getPaginationRowModel,
 	getSortedRowModel,
+	type PaginationState,
+	type SortingState,
 	useReactTable,
-	PaginationState,
+	type VisibilityState,
 } from "@tanstack/react-table";
-import { cn } from "@/lib/utils";
-import DataTableToolbar from "@/components/admin/table/toolbar";
-import { eventsColumns, type Events } from "@/data/table/events";
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
+import DataTableBulkActions from "@/components/admin/table/actions";
 import DataTable from "@/components/admin/table/data-table";
 import DataTablePagination from "@/components/admin/table/pagination";
-import DataTableBulkActions from "@/components/admin/table//actions";
-import { useQuery } from "@tanstack/react-query";
-import { FILTERS } from "@/data/table/filters";
+import { EventPreview } from "@/components/admin/table/row-previews";
+import DataTableToolbar from "@/components/admin/table/toolbar";
+import { type Events, eventsColumns } from "@/data/table/events";
+import { EVENT_FILTERS } from "@/data/table/filters";
 import { getEventsAdmin } from "@/fn/events";
+import { cn } from "@/lib/utils";
 import type { RawEvent } from "@/types/events";
 
 const Dashboard = () => {
 	// Always call the hook (React rules), but may not use the data
 	// Comment out the line below when testing with mock data to avoid API calls
 	const [rowSelection, setRowSelection] = useState({});
-	const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+	const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({
+		when: false,
+	});
 	const [sorting, setSorting] = useState<SortingState>([]);
 	const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
 	const [pagination, setPagination] = useState<PaginationState>({
@@ -61,6 +64,11 @@ const Dashboard = () => {
 			createdAt: event.created_at ? new Date(event.created_at) : null,
 		}));
 	}, [rawData]);
+
+	const byId = useMemo(
+		() => new Map((rawData ?? []).map((e) => [e.id, e])),
+		[rawData],
+	);
 
 	const table = useReactTable({
 		data: data,
@@ -98,13 +106,21 @@ const Dashboard = () => {
 				table={table}
 				searchPlaceholder="Filter by title..."
 				searchKey="title"
-				filters={FILTERS}
+				filters={EVENT_FILTERS}
 			/>
-			<div className="overflow-hidden rounded-md border">
-				<DataTable table={table} isLoading={isLoading} isError={error} />
+			<div className="overflow-hidden rounded-lg border">
+				<DataTable
+					table={table}
+					isLoading={isLoading}
+					isError={error}
+					renderExpanded={(row) => {
+						const event = byId.get(row.original.id);
+						return event ? <EventPreview event={event} /> : null;
+					}}
+				/>
 			</div>
 			<DataTablePagination table={table} className="mt-auto" />
-			<DataTableBulkActions table={table} />
+			<DataTableBulkActions table={table} entity="event" />
 		</div>
 	);
 };
