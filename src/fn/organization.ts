@@ -116,43 +116,6 @@ export const getOrganizationsPublic = createServerFn({ method: "GET" }).handler(
 	},
 );
 
-export const getOrganizations = createServerFn().handler(
-	async (): Promise<OrganizationRecord[]> => {
-		const result = await db
-			.select({
-				id: organizations.id,
-				name: organizations.name,
-				socials: organizations.socials,
-				bio: organizations.bio,
-				logoUrl: organizations.logoUrl,
-				profileUrl: organizations.profileUrl,
-				category: organizations.category,
-				instagramHandle: organizations.instagramHandle,
-				status: organizations.status,
-				confidence: organizations.confidence,
-				totalPosts: organizations.totalPosts,
-				totalEvents: organizations.totalEvents,
-				source: organizations.source,
-				createdAt: organizations.createdAt,
-				updatedAt: organizations.updatedAt,
-				discoveredAt: organizations.discoveredAt,
-				lastScrapedAt: organizations.lastScrapedAt,
-				lastPostAt: organizations.lastPostAt,
-			})
-			.from(organizations)
-			.orderBy(desc(organizations.status), asc(organizations.name));
-
-		const normalized = result.map((org) => {
-			if (org.socials && typeof org.socials === "object") {
-				normalizeInstagram(org.socials as OrganizationSocials);
-			}
-			return org as OrganizationRecord;
-		});
-
-		return normalized;
-	},
-);
-
 export const getOrganizationsAdmin = createServerFn()
 	.middleware([authenticate])
 	.handler(async (): Promise<Organization[]> => {

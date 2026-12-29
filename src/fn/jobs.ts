@@ -10,7 +10,15 @@
  */
 
 import { createServerFn } from "@tanstack/react-start";
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import {
+	asc,
+	desc,
+	eq,
+	getTableColumns,
+	inArray,
+	isNull,
+	sql,
+} from "drizzle-orm";
 import { z } from "zod";
 import type {
 	Alert,
@@ -56,7 +64,9 @@ const UI_TO_TYPE: Record<string, string> = Object.fromEntries(
 );
 
 type Counts = Record<string, number>;
-type JobRow = typeof scrapeJobs.$inferSelect;
+// `cursor` holds a run's whole list of handles; no page shows it.
+const { cursor: _cursor, ...jobColumns } = getTableColumns(scrapeJobs);
+type JobRow = Omit<typeof scrapeJobs.$inferSelect, "cursor">;
 type LogRow = typeof scrapeJobLogs.$inferSelect;
 type ItemRow = typeof scrapeJobItems.$inferSelect;
 type AlertDbRow = typeof alerts.$inferSelect;
@@ -198,7 +208,7 @@ export const getAdminJobs = createServerFn()
 	.inputValidator(z.object({ limit: z.number().int().max(500).optional() }))
 	.handler(async ({ data }): Promise<Job[]> => {
 		const rows = await db
-			.select()
+			.select(jobColumns)
 			.from(scrapeJobs)
 			.orderBy(desc(scrapeJobs.createdAt))
 			.limit(data.limit ?? 200);
@@ -210,7 +220,7 @@ export const getAdminJob = createServerFn()
 	.inputValidator(z.object({ id: z.string().uuid() }))
 	.handler(async ({ data }): Promise<{ job: Job; alerts: Alert[] } | null> => {
 		const [row] = await db
-			.select()
+			.select(jobColumns)
 			.from(scrapeJobs)
 			.where(eq(scrapeJobs.id, data.id));
 		if (!row) return null;
@@ -295,34 +305,33 @@ export const getSchedule = createServerFn()
 					error: e instanceof Error ? e.message : "Scraper unreachable",
 				};
 			}
-			const schedule = await Promise.all(
-				res.jobs.map(async (s): Promise<ScheduledJob> => {
-					const [last] = await db
-						.select({
+			// Latest scheduled run of each type, in one query
+			const lastRuns = new Map(
+				(
+					await db
+						.selectDistinctOn([scrapeJobs.type], {
+							type: scrapeJobs.type,
 							createdAt: scrapeJobs.createdAt,
 							status: scrapeJobs.status,
 						})
 						.from(scrapeJobs)
-						.where(
-							and(
-								eq(scrapeJobs.type, s.job_type),
-								eq(scrapeJobs.trigger, "schedule"),
-							),
-						)
-						.orderBy(desc(scrapeJobs.createdAt))
-						.limit(1);
-					return {
-						id: s.id,
-						name: s.name,
-						type: TYPE_TO_UI[s.job_type] ?? "llm_pipeline",
-						interval: s.interval ?? "",
-						nextRunAt: s.next_run_time,
-						lastRunAt: iso(last?.createdAt),
-						lastStatus: (last?.status as JobStatus) ?? null,
-						paused: s.paused,
-					};
-				}),
+						.where(eq(scrapeJobs.trigger, "schedule"))
+						.orderBy(scrapeJobs.type, desc(scrapeJobs.createdAt))
+				).map((r) => [r.type, r]),
 			);
+			const schedule = res.jobs.map((s): ScheduledJob => {
+				const last = lastRuns.get(s.job_type);
+				return {
+					id: s.id,
+					name: s.name,
+					type: TYPE_TO_UI[s.job_type] ?? "llm_pipeline",
+					interval: s.interval ?? "",
+					nextRunAt: s.next_run_time,
+					lastRunAt: iso(last?.createdAt),
+					lastStatus: (last?.status as JobStatus) ?? null,
+					paused: s.paused,
+				};
+			});
 			return { schedule, error: null };
 		},
 	);
@@ -412,21 +421,23 @@ export type QueueStats = Record<RawPostStatus, number> & {
 export const getQueueStats = createServerFn()
 	.middleware([authenticate])
 	.handler(async (): Promise<QueueStats> => {
-		const rows = await db
-			.select({
-				status: rawPosts.status,
-				count: sql<number>`count(*)::int`,
-			})
-			.from(rawPosts)
-			.groupBy(rawPosts.status);
-		const [extra] = await db
-			.select({
-				oldestPendingAt: sql<Date | null>`min(${rawPosts.createdAt}) filter (where ${rawPosts.status} = 'pending')`,
-				avgProcessingSec: sql<
-					number | null
-				>`avg(extract(epoch from ${rawPosts.processing_completed_at} - ${rawPosts.processing_started_at})) filter (where ${rawPosts.status} = 'completed' and ${rawPosts.processing_completed_at} > now() - interval '7 days')`,
-			})
-			.from(rawPosts);
+		const [rows, [extra]] = await Promise.all([
+			db
+				.select({
+					status: rawPosts.status,
+					count: sql<number>`count(*)::int`,
+				})
+				.from(rawPosts)
+				.groupBy(rawPosts.status),
+			db
+				.select({
+					oldestPendingAt: sql<Date | null>`min(${rawPosts.createdAt}) filter (where ${rawPosts.status} = 'pending')`,
+					avgProcessingSec: sql<
+						number | null
+					>`avg(extract(epoch from ${rawPosts.processing_completed_at} - ${rawPosts.processing_started_at})) filter (where ${rawPosts.status} = 'completed' and ${rawPosts.processing_completed_at} > now() - interval '7 days')`,
+				})
+				.from(rawPosts),
+		]);
 		const stats: QueueStats = {
 			pending: 0,
 			processing: 0,

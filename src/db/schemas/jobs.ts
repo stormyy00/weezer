@@ -92,7 +92,10 @@ export const scrapeJobItems = pgTable(
 			.notNull()
 			.defaultNow(),
 	},
-	(t) => [index("scrape_job_items_job_id_idx").on(t.jobId)],
+	(t) => [
+		index("scrape_job_items_job_id_idx").on(t.jobId),
+		index("scrape_job_items_created_at_idx").on(t.createdAt),
+	],
 );
 
 /**

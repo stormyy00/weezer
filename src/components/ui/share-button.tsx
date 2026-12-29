@@ -3,10 +3,7 @@ import { usePostHog } from "posthog-js/react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-	updateEventSharedCount,
-	updateOraganizationSharedCount,
-} from "@/fn/stats";
+import { recordEngagement } from "@/fn/stats";
 import { copyShareUrl, type ShareType } from "@/lib/share";
 import { cn } from "@/lib/utils";
 import { CheckIcon, UploadIcon } from "./icons";
@@ -37,13 +34,9 @@ export function ShareButton({
 		const success = await copyShareUrl({ id, type });
 
 		if (success) {
-			// Daily share trends for the admin Statistics page come from PostHog;
-			// the DB counter below keeps the all-time total.
 			posthog?.capture("shared", { type, id, method: "copy_link" });
 			// Update share count in database
-			type === "event"
-				? await updateEventSharedCount({ data: { eventId: id } })
-				: await updateOraganizationSharedCount({ data: { orgId: id } });
+			await recordEngagement({ data: { kind: type, id, action: "shared" } });
 
 			setCopied(true);
 			setTimeout(() => setCopied(false), 2000);
