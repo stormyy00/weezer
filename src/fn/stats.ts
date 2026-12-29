@@ -1,8 +1,8 @@
-import { db } from "@/db";
-import { events, organizations } from "@/db/schemas";
 import { createServerFn } from "@tanstack/react-start";
 import { eq, sql } from "drizzle-orm";
 import z from "zod";
+import { db } from "@/db";
+import { events, organizations } from "@/db/schemas";
 
 export const updateOraganizationSharedCount = createServerFn()
 	.inputValidator(z.object({ orgId: z.string() }))

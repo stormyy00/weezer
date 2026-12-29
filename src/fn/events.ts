@@ -1,22 +1,22 @@
 import { createServerFn } from "@tanstack/react-start";
 import {
-	sql,
-	eq,
 	and,
-	or,
-	gte,
-	lt,
 	asc,
 	desc,
-	isNotNull,
+	eq,
+	gte,
 	ilike,
+	isNotNull,
+	lt,
+	or,
+	sql,
 } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { events } from "@/db/schemas";
-import type { RawEvent } from "@/types/events";
-import { authenticate } from "@/middleware/auth";
 import { getSchoolYearBounds, getSchoolYearStartYear } from "@/lib/school-year";
+import { authenticate } from "@/middleware/auth";
+import type { RawEvent } from "@/types/events";
 
 const formatLocalTime = (date: Date | null) => {
 	if (!date) return null;

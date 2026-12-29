@@ -1,13 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import loading from "@/components/loading";
 import OrgCard from "@/components/organizations/org-card";
 import Pagination from "@/components/organizations/pagination";
 import { Input } from "@/components/ui/input";
 import { getOrganizationsPublic } from "@/fn/organization";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import loading from "@/components/loading";
-import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/organizations/")({
 	loader: async ({ context }) => {

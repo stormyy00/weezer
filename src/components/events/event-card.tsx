@@ -1,8 +1,8 @@
 import { Clock, MapPin } from "lucide-react";
+import { ShareButton } from "@/components/ui/share-button";
 import { cn } from "@/lib/utils";
 import type { NormalizedEvent } from "@/types/events";
 import { Badge } from "../ui/badge";
-import { ShareButton } from "@/components/ui/share-button";
 
 type EventCardProps = {
 	event: NormalizedEvent;

@@ -1,5 +1,10 @@
-import { type Table } from "@tanstack/react-table";
-import { cn } from "@/lib/utils";
+import type { Table } from "@tanstack/react-table";
+import {
+	ArrowLeft,
+	ArrowRightIcon,
+	ChevronLeftIcon,
+	ChevronRightIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
 	Select,
@@ -8,12 +13,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import {
-	ArrowLeft,
-	ArrowRightIcon,
-	ChevronLeftIcon,
-	ChevronRightIcon,
-} from "lucide-react";
+import { cn } from "@/lib/utils";
 
 type DataTablePaginationProps<TData> = {
 	table: Table<TData>;

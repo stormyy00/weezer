@@ -1,17 +1,17 @@
-import { useState, useEffect } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Calendar, LogOut, Menu, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useTheme } from "@/hooks/use-theme";
-import { Button } from "./ui/button";
-import { MoonIcon, SettingsIcon, SunIcon } from "./ui/icons";
+import { signOut } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
+import { Button } from "./ui/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
-import { signOut } from "@/lib/auth-client";
+import { MoonIcon, SettingsIcon, SunIcon } from "./ui/icons";
 
 const ITEMS = [
 	{ name: "Events", href: "/events" },

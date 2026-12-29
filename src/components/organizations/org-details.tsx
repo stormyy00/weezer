@@ -1,15 +1,15 @@
-import { ExternalLink } from "lucide-react";
-import { useMemo, useState, useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
-import { SOCIALS } from "@/data/socials";
-import { parseEventDate } from "@/lib/date-utils";
-import { normalizeEvent } from "@/lib/event-normalizer";
-import type { OrganizationRecord } from "@/fn/organization";
-import type { NormalizedEvent, RawEvent } from "@/types/events";
+import { ExternalLink } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import EventCard from "@/components/events/event-card";
 import EventDetail from "@/components/events/event-detail";
+import { Button } from "@/components/ui/button";
 import { ShareButton } from "@/components/ui/share-button";
+import { SOCIALS } from "@/data/socials";
+import type { OrganizationRecord } from "@/fn/organization";
+import { parseEventDate } from "@/lib/date-utils";
+import { normalizeEvent } from "@/lib/event-normalizer";
+import type { NormalizedEvent, RawEvent } from "@/types/events";
 
 const formatDisplayDate = (dateKey: string) => {
 	const date = new Date(`${dateKey}T00:00:00`);

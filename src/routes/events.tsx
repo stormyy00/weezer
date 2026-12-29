@@ -1,8 +1,8 @@
-import Events from "@/components/events";
-import loading from "@/components/loading";
-import { getEventsPaginated, getEventCounts } from "@/fn/events";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import Events from "@/components/events";
+import loading from "@/components/loading";
+import { getEventCounts, getEventsPaginated } from "@/fn/events";
 
 type EventsPageParam = { direction?: "upcoming" | "past"; cursor?: string };
 

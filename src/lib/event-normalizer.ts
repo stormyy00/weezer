@@ -1,5 +1,5 @@
+import type { NormalizedEvent, RawEvent } from "@/types/events";
 import { formatEventDate } from "./date-utils";
-import type { RawEvent, NormalizedEvent } from "@/types/events";
 
 export function normalizeEvent(event: RawEvent): NormalizedEvent {
 	const startDate = formatEventDate(event.start_time);

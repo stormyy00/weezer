@@ -1,6 +1,6 @@
-import React from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { ChartBarBig, Laptop, Logs, Notebook, User } from "lucide-react";
-import { useSearch } from "@/hooks/use-search";
+import React from "react";
 import {
 	CommandDialog,
 	CommandEmpty,
@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/command";
 // import { sidebarData } from './layout/data/sidebar-data'
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useNavigate } from "@tanstack/react-router";
+import { useSearch } from "@/hooks/use-search";
 
 export function CommandMenu() {
 	const navigate = useNavigate();

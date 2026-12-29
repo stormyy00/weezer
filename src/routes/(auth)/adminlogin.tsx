@@ -1,8 +1,8 @@
+import { createFileRoute } from "@tanstack/react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getLastUsedLoginMethod } from "@/lib/auth-client";
 import { SignInProvider } from "@/lib/signin";
-import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/(auth)/adminlogin")({
 	component: RouteComponent,

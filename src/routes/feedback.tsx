@@ -1,22 +1,8 @@
-import { createFileRoute, useLocation } from "@tanstack/react-router";
 import { useForm } from "@tanstack/react-form";
+import { createFileRoute, useLocation } from "@tanstack/react-router";
+import { AlertCircle, CheckCircle2, Home, Loader2, Send } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label, RequiredLabel } from "@/components/ui/label";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
-import { submitFeedback } from "@/fn/feedback";
-import { CheckCircle2, AlertCircle, Loader2, Home, Send } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { SignInProvider } from "@/lib/signin";
 import {
 	Card,
 	CardContent,
@@ -25,7 +11,21 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label, RequiredLabel } from "@/components/ui/label";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { getServerSession } from "@/fn/auth";
+import { submitFeedback } from "@/fn/feedback";
+import { SignInProvider } from "@/lib/signin";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/feedback")({
 	component: FeedbackPage,

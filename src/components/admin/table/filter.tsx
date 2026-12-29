@@ -1,9 +1,9 @@
 "use client";
 "use no memo";
 
-import * as React from "react";
-import { type Column } from "@tanstack/react-table";
-import { cn } from "@/lib/utils";
+import type { Column } from "@tanstack/react-table";
+import { CheckIcon, PlusCircle } from "lucide-react";
+import type * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,7 +21,7 @@ import {
 	PopoverTrigger,
 } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
-import { CheckIcon, PlusCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 type DataTableFacetedFilterProps<TData, TValue> = {
 	column?: Column<TData, TValue>;

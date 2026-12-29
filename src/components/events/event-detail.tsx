@@ -13,10 +13,10 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import type { NormalizedEvent } from "@/types/events";
-import { Separator } from "../ui/separator";
 import { ShareButton } from "@/components/ui/share-button";
+import type { NormalizedEvent } from "@/types/events";
 import { ScrollArea } from "../ui/scroll-area";
+import { Separator } from "../ui/separator";
 
 type EventDetailProps = {
 	event: NormalizedEvent;

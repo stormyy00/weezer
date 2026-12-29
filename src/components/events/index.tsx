@@ -1,12 +1,13 @@
-import { useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+	type InfiniteData,
+	type UseQueryResult,
 	useInfiniteQuery,
 	useQuery,
 	useQueryClient,
-	type InfiniteData,
-	type UseQueryResult,
 } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { LoaderCircle } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -14,24 +15,22 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import type { RawEvent } from "@/types/events";
-import { parseEventDate } from "@/lib/date-utils";
-import { normalizeEvent } from "@/lib/event-normalizer";
-import type { NormalizedEvent } from "@/types/events";
 import {
-	getEventsPaginated,
-	getEventCounts,
-	getEventByIdPublic,
 	getArchiveYears,
+	getEventByIdPublic,
+	getEventCounts,
+	getEventsPaginated,
 	type PaginatedEventsResponse,
 } from "@/fn/events";
+import { parseEventDate } from "@/lib/date-utils";
+import { normalizeEvent } from "@/lib/event-normalizer";
 import { formatSchoolYear } from "@/lib/school-year";
+import { cn } from "@/lib/utils";
+import type { NormalizedEvent, RawEvent } from "@/types/events";
+import Loading from "../loading";
 import EventCard from "./event-card";
 import EventDetail from "./event-detail";
 import Search from "./search";
-import { cn } from "@/lib/utils";
-import Loading from "../loading";
-import { LoaderCircle } from "lucide-react";
 
 type EventsProps = {
 	eventId?: string;

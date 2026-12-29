@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Search as SearchIcon, Calendar, X } from "lucide-react";
-import type { NormalizedEvent } from "@/types/events";
+import { Calendar, Search as SearchIcon, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { searchEvents } from "@/fn/events";
 import { normalizeEvent } from "@/lib/event-normalizer";
 import { cn } from "@/lib/utils";
+import type { NormalizedEvent } from "@/types/events";
 
 function useDebouncedValue<T>(value: T, delay: number = 300): T {
 	const [debouncedValue, setDebouncedValue] = useState(value);
