@@ -1,12 +1,13 @@
-import { useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+	type InfiniteData,
+	type UseQueryResult,
 	useInfiniteQuery,
 	useQuery,
 	useQueryClient,
-	type InfiniteData,
-	type UseQueryResult,
 } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
+import { LoaderCircle } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -14,24 +15,22 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import type { RawEvent } from "@/types/events";
-import { parseEventDate } from "@/lib/date-utils";
-import { normalizeEvent } from "@/lib/event-normalizer";
-import type { NormalizedEvent } from "@/types/events";
 import {
-	getEventsPaginated,
-	getEventCounts,
-	getEventByIdPublic,
 	getArchiveYears,
+	getEventByIdPublic,
+	getEventCounts,
+	getEventsPaginated,
 	type PaginatedEventsResponse,
 } from "@/fn/events";
+import { parseEventDate } from "@/lib/date-utils";
+import { normalizeEvent } from "@/lib/event-normalizer";
 import { formatSchoolYear } from "@/lib/school-year";
+import { cn } from "@/lib/utils";
+import type { NormalizedEvent, RawEvent } from "@/types/events";
+import Loading from "../loading";
 import EventCard from "./event-card";
 import EventDetail from "./event-detail";
 import Search from "./search";
-import { cn } from "@/lib/utils";
-import Loading from "../loading";
-import { LoaderCircle } from "lucide-react";
 
 type EventsProps = {
 	eventId?: string;
@@ -39,6 +38,83 @@ type EventsProps = {
 
 type PrimaryView = "upcoming" | "past" | "archive";
 type QuickRange = "today" | "week" | null;
+
+// Helpers for client-side date filtering in Pacific Time
+const getPacificYmd = (date: Date) => {
+	const formatter = new Intl.DateTimeFormat("en-US", {
+		timeZone: "America/Los_Angeles",
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+	});
+	const parts = Object.fromEntries(
+		formatter.formatToParts(date).map((part) => [part.type, part.value]),
+	);
+	return {
+		year: Number(parts.year),
+		month: Number(parts.month),
+		day: Number(parts.day),
+	};
+};
+
+const isEventToday = (startTime: string | null | undefined) => {
+	const eventDate = parseEventDate(startTime);
+	if (!eventDate) return false;
+	const eventYmd = getPacificYmd(eventDate);
+	const todayYmd = getPacificYmd(new Date());
+	return (
+		eventYmd.year === todayYmd.year &&
+		eventYmd.month === todayYmd.month &&
+		eventYmd.day === todayYmd.day
+	);
+};
+
+const isEventThisWeek = (startTime: string | null | undefined) => {
+	const eventDate = parseEventDate(startTime);
+	if (!eventDate) return false;
+
+	const eventYmd = getPacificYmd(eventDate);
+	const todayYmd = getPacificYmd(new Date());
+
+	const msPerDay = 24 * 60 * 60 * 1000;
+	const toUtcDay = (ymd: { year: number; month: number; day: number }) =>
+		Date.UTC(ymd.year, ymd.month - 1, ymd.day);
+
+	const todayUtc = toUtcDay(todayYmd);
+	const eventUtc = toUtcDay(eventYmd);
+
+	const dayOfWeek = new Date(todayUtc).getUTCDay(); // 0 (Sun) - 6 (Sat)
+	const weekStart = todayUtc - dayOfWeek * msPerDay;
+	const weekEnd = weekStart + 7 * msPerDay;
+
+	return eventUtc >= weekStart && eventUtc < weekEnd;
+};
+
+// Get current PT time as "fake UTC" to match how DB stores times
+const getNowInPT = () => {
+	const now = new Date();
+	const formatter = new Intl.DateTimeFormat("en-US", {
+		timeZone: "America/Los_Angeles",
+		year: "numeric",
+		month: "2-digit",
+		day: "2-digit",
+		hour: "2-digit",
+		minute: "2-digit",
+		second: "2-digit",
+		hour12: false,
+	});
+	const parts = Object.fromEntries(
+		formatter.formatToParts(now).map((p) => [p.type, p.value]),
+	);
+	return Date.UTC(
+		Number(parts.year),
+		Number(parts.month) - 1,
+		Number(parts.day),
+		Number(parts.hour),
+		Number(parts.minute),
+		Number(parts.second),
+	);
+};
 
 const Events = ({ eventId }: EventsProps) => {
 	const navigate = useNavigate();
@@ -51,57 +127,6 @@ const Events = ({ eventId }: EventsProps) => {
 	const [searchQuery, setSearchQuery] = useState("");
 	// Selected archive school year (start year); defaults to the most recent one
 	const [archiveYear, setArchiveYear] = useState<number | null>(null);
-
-	// Helpers for client-side date filtering in Pacific Time
-	const getPacificYmd = (date: Date) => {
-		const formatter = new Intl.DateTimeFormat("en-US", {
-			timeZone: "America/Los_Angeles",
-			year: "numeric",
-			month: "2-digit",
-			day: "2-digit",
-		});
-		const parts = Object.fromEntries(
-			formatter.formatToParts(date).map((part) => [part.type, part.value]),
-		);
-		return {
-			year: Number(parts.year),
-			month: Number(parts.month),
-			day: Number(parts.day),
-		};
-	};
-
-	const isEventToday = (startTime: string | null | undefined) => {
-		const eventDate = parseEventDate(startTime);
-		if (!eventDate) return false;
-		const eventYmd = getPacificYmd(eventDate);
-		const todayYmd = getPacificYmd(new Date());
-		return (
-			eventYmd.year === todayYmd.year &&
-			eventYmd.month === todayYmd.month &&
-			eventYmd.day === todayYmd.day
-		);
-	};
-
-	const isEventThisWeek = (startTime: string | null | undefined) => {
-		const eventDate = parseEventDate(startTime);
-		if (!eventDate) return false;
-
-		const eventYmd = getPacificYmd(eventDate);
-		const todayYmd = getPacificYmd(new Date());
-
-		const msPerDay = 24 * 60 * 60 * 1000;
-		const toUtcDay = (ymd: { year: number; month: number; day: number }) =>
-			Date.UTC(ymd.year, ymd.month - 1, ymd.day);
-
-		const todayUtc = toUtcDay(todayYmd);
-		const eventUtc = toUtcDay(eventYmd);
-
-		const dayOfWeek = new Date(todayUtc).getUTCDay(); // 0 (Sun) - 6 (Sat)
-		const weekStart = todayUtc - dayOfWeek * msPerDay;
-		const weekEnd = weekStart + 7 * msPerDay;
-
-		return eventUtc >= weekStart && eventUtc < weekEnd;
-	};
 
 	// Ref for infinite scroll sentinel
 	const bottomSentinelRef = useRef<HTMLDivElement>(null);
@@ -253,32 +278,6 @@ const Events = ({ eventId }: EventsProps) => {
 	const cachedRawEventMap = useMemo(() => {
 		return new Map(allCachedRawEvents.map((e) => [e.id, e]));
 	}, [allCachedRawEvents]);
-
-	// Get current PT time as "fake UTC" to match how DB stores times
-	const getNowInPT = () => {
-		const now = new Date();
-		const formatter = new Intl.DateTimeFormat("en-US", {
-			timeZone: "America/Los_Angeles",
-			year: "numeric",
-			month: "2-digit",
-			day: "2-digit",
-			hour: "2-digit",
-			minute: "2-digit",
-			second: "2-digit",
-			hour12: false,
-		});
-		const parts = Object.fromEntries(
-			formatter.formatToParts(now).map((p) => [p.type, p.value]),
-		);
-		return Date.UTC(
-			Number(parts.year),
-			Number(parts.month) - 1,
-			Number(parts.day),
-			Number(parts.hour),
-			Number(parts.minute),
-			Number(parts.second),
-		);
-	};
 
 	// Buckets derived from cached events for query-aware counts
 	const cachedBuckets = useMemo(() => {
@@ -478,7 +477,7 @@ const Events = ({ eventId }: EventsProps) => {
 
 		return Array.from(grouped.entries())
 			.map(([dateKey, events]) => {
-				const date = new Date(dateKey + "T00:00:00Z");
+				const date = new Date(`${dateKey}T00:00:00Z`);
 				const displayDate = date.toLocaleDateString("en-US", {
 					weekday: "long",
 					month: "long",

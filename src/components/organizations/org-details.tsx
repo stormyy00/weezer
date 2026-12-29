@@ -1,15 +1,15 @@
-import { ExternalLink } from "lucide-react";
-import { useMemo, useState, useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Button } from "@/components/ui/button";
-import { SOCIALS } from "@/data/socials";
-import { parseEventDate } from "@/lib/date-utils";
-import { normalizeEvent } from "@/lib/event-normalizer";
-import type { OrganizationRecord } from "@/fn/organization";
-import type { NormalizedEvent, RawEvent } from "@/types/events";
+import { ExternalLink } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import EventCard from "@/components/events/event-card";
 import EventDetail from "@/components/events/event-detail";
+import { Button } from "@/components/ui/button";
 import { ShareButton } from "@/components/ui/share-button";
+import { SOCIALS } from "@/data/socials";
+import type { OrganizationRecord } from "@/fn/organization";
+import { parseEventDate } from "@/lib/date-utils";
+import { normalizeEvent } from "@/lib/event-normalizer";
+import type { NormalizedEvent, RawEvent } from "@/types/events";
 
 const formatDisplayDate = (dateKey: string) => {
 	const date = new Date(`${dateKey}T00:00:00`);
@@ -147,6 +147,7 @@ const OrgDetails = ({ organization, events, eventId }: OrgDetailsProps) => {
 		<div className="w-full max-w-7xl mx-auto py-32 px-4">
 			<div className="flex justify-between w-full mb-6">
 				<button
+					type="button"
 					onClick={() => navigate({ to: "/organizations", search: {} })}
 					className="cursor-pointer text-ucr-blue dark:text-ucr-yellow hover:brightness-95 font-semibold flex items-center gap-2"
 				>

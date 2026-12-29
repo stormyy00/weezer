@@ -1,7 +1,7 @@
 import { SearchIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useSearch } from "@/hooks/use-search";
 import { Button } from "@/components/ui/button";
+import { useSearch } from "@/hooks/use-search";
+import { cn } from "@/lib/utils";
 
 type SearchProps = {
 	className?: string;

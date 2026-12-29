@@ -1,10 +1,10 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
+import loading from "@/components/loading";
 import OrgDetails from "@/components/organizations/org-details";
 import { getOrganizationEvents } from "@/fn/events";
 import { getOrganizationById } from "@/fn/organization";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import loading from "@/components/loading";
 
 const eventSearchSchema = z.object({
 	event: z.string().optional(),

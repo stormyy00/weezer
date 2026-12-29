@@ -1,9 +1,9 @@
 "use no memo";
 
-import { type Table } from "@tanstack/react-table";
+import type { Table } from "@tanstack/react-table";
+import { CrossIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CrossIcon } from "lucide-react";
 import DataTableFacetedFilter from "./filter";
 
 type DataTableToolbarProps<TData> = {

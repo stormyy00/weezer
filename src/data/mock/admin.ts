@@ -51,12 +51,7 @@ export type JobLog = {
 
 export type JobItemKind = "event" | "raw_post" | "organization";
 export type JobItemAction =
-	| "created"
-	| "updated"
-	| "scraped"
-	| "skipped"
-	| "rate_limited"
-	| "failed";
+	"created" | "updated" | "scraped" | "skipped" | "rate_limited" | "failed";
 
 export type JobItem = {
 	/** Stable row id when the item comes from the database. */
@@ -79,12 +74,7 @@ export type JobProfile = {
 };
 
 export type JsonValue =
-	| string
-	| number
-	| boolean
-	| null
-	| JsonValue[]
-	| { [key: string]: JsonValue };
+	string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
 export type Job = {
 	id: string;
@@ -790,11 +780,7 @@ export const MOCK_NOTIFICATION_RULES: {
 // ============================================
 
 export type RawPostStatus =
-	| "pending"
-	| "processing"
-	| "completed"
-	| "failed"
-	| "rate_limited";
+	"pending" | "processing" | "completed" | "failed" | "rate_limited";
 
 export const MOCK_QUEUE_STATS: Record<RawPostStatus, number> & {
 	oldestPendingAt: string | null;
@@ -1000,10 +986,7 @@ export const getMockRawPost = (id: string) =>
 // ============================================
 
 export type FeedbackStatus =
-	| "pending"
-	| "in_progress"
-	| "resolved"
-	| "archived";
+	"pending" | "in_progress" | "resolved" | "archived";
 
 export type MockFeedback = {
 	id: string;

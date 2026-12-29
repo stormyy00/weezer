@@ -5,10 +5,10 @@
  * JWT tokens are minted server-side and never reach the browser.
  */
 
-import { auth } from "./auth";
 import { getRequestHeaders } from "@tanstack/react-start/server";
+import { auth } from "./auth";
 
-const FASTAPI_BASE_URL = process.env.VITE_BACKEND_URL!
+const FASTAPI_BASE_URL = process.env.VITE_BACKEND_URL!;
 
 export class ApiError extends Error {
 	constructor(
@@ -29,7 +29,7 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
 		const requestHeaders = getRequestHeaders();
 		const response = await auth.api.getToken({ headers: requestHeaders });
 		if (response?.token) {
-			headers["Authorization"] = `Bearer ${response.token}`;
+			headers.Authorization = `Bearer ${response.token}`;
 			console.log("[API-CLIENT] JWT token attached to request");
 		} else {
 			console.warn("[API-CLIENT] No token returned from auth.api.getToken");

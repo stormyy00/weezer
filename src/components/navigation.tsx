@@ -1,17 +1,17 @@
-import { useState, useEffect } from "react";
-import { useNavigate, useRouterState } from "@tanstack/react-router";
-import { Calendar, LogOut, Menu, X } from "lucide-react";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { LogOut, Menu, X } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useTheme } from "@/hooks/use-theme";
-import { Button } from "./ui/button";
-import { MoonIcon, SettingsIcon, SunIcon } from "./ui/icons";
+import { signOut } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
+import { Button } from "./ui/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
-import { signOut } from "@/lib/auth-client";
+import { MoonIcon, SettingsIcon, SunIcon } from "./ui/icons";
 
 const ITEMS = [
 	{ name: "Events", href: "/events" },
@@ -68,10 +68,7 @@ const Navigation = ({ session }: { session: Session }) => {
 						"transition-all duration-300",
 					)}
 				>
-					<div
-						onClick={() => navigate({ to: "/" })}
-						className="flex items-center gap-2 group cursor-pointer"
-					>
+					<Link to="/" className="flex items-center gap-2 group cursor-pointer">
 						{/* <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-linear-to-br from-ucr-blue via-ucr-blue/90 to-ucr-blue text-white shadow-md shadow-ucr-blue/25 group-hover:shadow group-hover:shadow-ucr-blue/30 transition-shadow duration-200"> */}
 						<img
 							src="/logo.svg"
@@ -82,7 +79,7 @@ const Navigation = ({ session }: { session: Session }) => {
 						{/* <span className="text-lg font-semibold tracking-tight text-gray-900 dark:text-white">
 							Events
 						</span> */}
-					</div>
+					</Link>
 
 					<div className="hidden md:absolute md:left-1/2 md:-translate-x-1/2 md:flex items-center gap-1 relative">
 						{ITEMS.map(({ href, name }) => {
@@ -90,6 +87,7 @@ const Navigation = ({ session }: { session: Session }) => {
 
 							return (
 								<button
+									type="button"
 									key={name}
 									onClick={() => navigate({ to: href })}
 									className={cn(
@@ -148,6 +146,7 @@ const Navigation = ({ session }: { session: Session }) => {
 					)}
 
 					<button
+						type="button"
 						onClick={() => setOpen(!open)}
 						className="md:hidden p-2 rounded-xl text-gray-600 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-white/10 transition-colors duration-200"
 					>
@@ -171,6 +170,7 @@ const Navigation = ({ session }: { session: Session }) => {
 
 							return (
 								<button
+									type="button"
 									key={name}
 									onClick={() => {
 										setOpen(false);

@@ -1,5 +1,6 @@
 import { DropdownMenuTrigger } from "@radix-ui/react-dropdown-menu";
-import { type Table } from "@tanstack/react-table";
+import type { Table } from "@tanstack/react-table";
+import { FlipHorizontal2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -8,7 +9,6 @@ import {
 	DropdownMenuLabel,
 	DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { FlipHorizontal2 } from "lucide-react";
 
 type DataTableViewOptionsProps<TData> = {
 	table: Table<TData>;

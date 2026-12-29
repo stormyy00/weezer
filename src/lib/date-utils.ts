@@ -8,7 +8,7 @@ export function parseEventDate(dateString?: string | null): Date | null {
 	const date = new Date(dateString);
 
 	// Check for invalid date
-	if (isNaN(date.getTime())) {
+	if (Number.isNaN(date.getTime())) {
 		return null;
 	}
 
@@ -26,7 +26,7 @@ export function formatEventDate(dateString?: string | null) {
 	}
 
 	const date = new Date(dateString);
-	if (isNaN(date.getTime())) {
+	if (Number.isNaN(date.getTime())) {
 		return {
 			day: undefined,
 			monthDay: undefined,

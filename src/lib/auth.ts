@@ -1,9 +1,9 @@
 import { betterAuth } from "better-auth";
-import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { env } from "./env";
-import { db } from "@/db";
 import { jwt } from "better-auth/plugins";
+import { tanstackStartCookies } from "better-auth/tanstack-start";
+import { db } from "@/db";
+import { env } from "./env";
 
 export const auth = betterAuth({
 	database: drizzleAdapter(db, {

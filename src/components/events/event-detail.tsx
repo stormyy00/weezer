@@ -13,10 +13,10 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import type { NormalizedEvent } from "@/types/events";
-import { Separator } from "../ui/separator";
 import { ShareButton } from "@/components/ui/share-button";
+import type { NormalizedEvent } from "@/types/events";
 import { ScrollArea } from "../ui/scroll-area";
+import { Separator } from "../ui/separator";
 
 type EventDetailProps = {
 	event: NormalizedEvent;
@@ -56,9 +56,9 @@ const EventDetail = ({ event, isOpen, onClose }: EventDetailProps) => {
 
 					<div className="flex items-center gap-2 text-sm text-muted-foreground">
 						{event.organizations && event.organizations.length > 1 ? (
-							event.organizations.map((org, idx) => (
+							event.organizations.map((org) => (
 								<Badge
-									key={idx}
+									key={org}
 									variant="secondary"
 									className="uppercase tracking-wide"
 								>
@@ -91,7 +91,7 @@ const EventDetail = ({ event, isOpen, onClose }: EventDetailProps) => {
 							<div className="relative w-full max-h-[70vh] bg-gray-100 dark:bg-gray-800 rounded-xl overflow-hidden flex items-center justify-center mt-2">
 								<img
 									src={event.media.all[currentImageIndex]}
-									alt={`${event.title} - Image ${currentImageIndex + 1}`}
+									alt={`${event.title} (${currentImageIndex + 1} of ${event.media.all.length})`}
 									className="max-w-full max-h-[70vh] object-contain"
 									onError={(e) => {
 										e.currentTarget.style.display = "none";
@@ -101,6 +101,7 @@ const EventDetail = ({ event, isOpen, onClose }: EventDetailProps) => {
 								{hasMultipleImages && (
 									<>
 										<button
+											type="button"
 											onClick={prevImage}
 											className="absolute left-3 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition-colors"
 											aria-label="Previous image"
@@ -109,6 +110,7 @@ const EventDetail = ({ event, isOpen, onClose }: EventDetailProps) => {
 										</button>
 
 										<button
+											type="button"
 											onClick={nextImage}
 											className="absolute right-3 top-1/2 -translate-y-1/2 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full transition-colors"
 											aria-label="Next image"
@@ -117,9 +119,10 @@ const EventDetail = ({ event, isOpen, onClose }: EventDetailProps) => {
 										</button>
 
 										<div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
-											{event.media.all.map((_, index) => (
+											{event.media.all.map((src, index) => (
 												<button
-													key={index}
+													type="button"
+													key={src}
 													onClick={() => setCurrentImageIndex(index)}
 													className={`h-2 rounded-full transition-all ${
 														index === currentImageIndex

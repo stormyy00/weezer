@@ -1,14 +1,14 @@
 import { Mail } from "lucide-react";
+import { CiGlobe } from "react-icons/ci";
 import {
+	FaDiscord,
 	FaInstagram,
 	FaLinkedin,
-	FaYoutube,
 	FaTiktok,
-	FaDiscord,
+	FaYoutube,
 } from "react-icons/fa";
-import { IoLogoFacebook } from "react-icons/io";
 import { FaXTwitter } from "react-icons/fa6";
-import { CiGlobe } from "react-icons/ci";
+import { IoLogoFacebook } from "react-icons/io";
 
 export const SOCIALS: Record<string, React.ComponentType> = {
 	instagram: FaInstagram,
