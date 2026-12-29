@@ -21,7 +21,7 @@ export const isAdmin = createMiddleware().server(async ({ next }) => {
 	if (!session || session.user.role !== "admin") {
 		await auth.api.signOut({ headers });
 		console.error("User data breach attempt detected:", session?.user);
-		throw redirect({ to: "/adminlogin" });
+		throw redirect({ to: "/adminlogin", search: { error: "not_admin" } });
 	}
 
 	return await next();
