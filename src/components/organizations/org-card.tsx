@@ -1,7 +1,7 @@
-import { OrganizationSocials } from "@/fn/organization";
-import { SOCIALS } from "@/data/socials";
-import { cn } from "@/lib/utils";
 import { useNavigate } from "@tanstack/react-router";
+import { SOCIALS } from "@/data/socials";
+import type { OrganizationSocials } from "@/fn/organization";
+import { cn } from "@/lib/utils";
 
 type organizationProps = {
 	organization: {
@@ -70,6 +70,7 @@ const OrgCard = ({ organization }: organizationProps) => {
 				</div>
 
 				<button
+					type="button"
 					onClick={() => {
 						navigate({ to: `/organizations/${organization.id}` });
 					}}

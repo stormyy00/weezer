@@ -66,6 +66,7 @@ const MoonIcon = forwardRef<MoonIconHandle, MoonIconProps>(
 			[controls, onMouseLeave],
 		);
 		return (
+			// biome-ignore lint/a11y/noStaticElementInteractions: hover only drives the icon animation
 			<div
 				className={cn(className)}
 				onMouseEnter={handleMouseEnter}

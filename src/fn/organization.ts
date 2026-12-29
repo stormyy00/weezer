@@ -1,11 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
-import { setResponseHeaders } from "@tanstack/react-start/server";
+import { setResponseHeader } from "@tanstack/react-start/server";
 import { asc, desc, eq, or } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { organizations } from "@/db/schemas";
-import { Organization } from "../data/table/organization";
 import { authenticate } from "@/middleware/auth";
+import type { Organization } from "../data/table/organization";
 
 export type OrganizationSocials = {
 	instagram?: string | null;
@@ -83,9 +83,10 @@ export type OrganizationPublic = {
 
 export const getOrganizationsPublic = createServerFn({ method: "GET" }).handler(
 	async (): Promise<OrganizationPublic[]> => {
-		setResponseHeaders({
-			"Cache-Control": "public, s-maxage=3600, stale-while-revalidate=300",
-		});
+		setResponseHeader(
+			"Cache-Control",
+			"public, s-maxage=3600, stale-while-revalidate=300",
+		);
 
 		const result = await db
 			.select({
@@ -161,6 +162,8 @@ export const getOrganizationsAdmin = createServerFn()
 				name: organizations.name,
 				socials: organizations.socials,
 				bio: organizations.bio,
+				logoUrl: organizations.logoUrl,
+				category: organizations.category,
 				profileUrl: organizations.profileUrl,
 				status: organizations.status,
 				createdAt: organizations.createdAt,

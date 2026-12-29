@@ -1,25 +1,24 @@
+import { TanStackDevtools } from "@tanstack/react-devtools";
+import type { QueryClient } from "@tanstack/react-query";
+import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools";
 import {
+	createRootRouteWithContext,
 	HeadContent,
 	Outlet,
 	Scripts,
-	createRootRouteWithContext,
 	useRouterState,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools";
-import { TanStackDevtools } from "@tanstack/react-devtools";
-
-import appCss from "../styles.css?url";
-import Navigation from "@/components/navigation";
+import { Analytics } from "@vercel/analytics/react";
+import { PostHogProvider } from "posthog-js/react";
+import { useEffect, useState } from "react";
 import FeedbackButton from "@/components/feedback-button";
+import Navigation from "@/components/navigation";
+import { getServerSession } from "@/fn/auth";
 import { SearchProvider } from "@/hooks/use-search";
 import { ThemeProvider } from "@/hooks/use-theme";
-import type { QueryClient } from "@tanstack/react-query";
-import { Analytics } from "@vercel/analytics/react";
 import { seo } from "@/lib/seo";
-import { PostHogProvider } from "posthog-js/react";
-import { useState, useEffect } from "react";
-import { getServerSession } from "@/fn/auth";
+import appCss from "../styles.css?url";
 
 export const Route = createRootRouteWithContext<{
 	queryClient: QueryClient;

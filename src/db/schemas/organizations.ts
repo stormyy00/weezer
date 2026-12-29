@@ -7,19 +7,19 @@
  * - events: Extracted event data from posts
  */
 
+import { relations } from "drizzle-orm";
 import {
-	pgTable,
-	text,
-	timestamp,
 	integer,
 	jsonb,
-	uuid,
-	smallint,
+	pgTable,
 	real,
+	smallint,
+	text,
+	timestamp,
+	uuid,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
-import { rawPosts } from "./raw-posts";
 import { events } from "./events";
+import { rawPosts } from "./raw-posts";
 
 export const organizations = pgTable("organizations", {
 	id: uuid("id").primaryKey().defaultRandom(),

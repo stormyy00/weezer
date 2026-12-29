@@ -1,27 +1,39 @@
-export const FILTERS = [
+/** Organization table filters. Status values match organizations.status. */
+export const ORG_FILTERS = [
 	{
 		columnId: "status",
 		title: "Status",
 		options: [
 			{ label: "Active", value: "1" },
 			{ label: "Pending", value: "0" },
-			{ label: "Inactive", value: "-1" },
+			{ label: "Rejected", value: "-1" },
 		],
 	},
-	//   {
-	//     columnId: "role",
-	//     title: "Role",
-	//     options: roles.map((role) => ({ ...role })),
-	//   },
 	{
-		columnId: "subscription",
-		title: "Subscription",
+		columnId: "hasInstagram",
+		title: "Instagram",
 		options: [
-			{ label: "Free", value: "free" },
-			{ label: "Pro", value: "pro" },
+			{ label: "Has handle", value: "yes" },
+			{ label: "Missing", value: "no" },
 		],
 	},
 ];
+
+/** Event table filters. */
+export const EVENT_FILTERS = [
+	{
+		columnId: "when",
+		title: "When",
+		options: [
+			{ label: "Upcoming", value: "upcoming" },
+			{ label: "Past", value: "past" },
+			{ label: "No date", value: "tbd" },
+		],
+	},
+];
+
+/** @deprecated kept for older imports; use ORG_FILTERS / EVENT_FILTERS */
+export const FILTERS = ORG_FILTERS;
 
 export const callTypes = new Map<any, string>([
 	["active", "bg-teal-100/30 text-teal-900 dark:text-teal-200 border-teal-200"],

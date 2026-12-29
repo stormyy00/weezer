@@ -74,6 +74,7 @@ const CheckIcon = forwardRef<CheckIconHandle, CheckIconProps>(
 		);
 
 		return (
+			// biome-ignore lint/a11y/noStaticElementInteractions: hover only drives the icon animation
 			<div
 				className={cn(className)}
 				onMouseEnter={handleMouseEnter}
@@ -81,6 +82,7 @@ const CheckIcon = forwardRef<CheckIconHandle, CheckIconProps>(
 				{...props}
 			>
 				<svg
+					aria-hidden="true"
 					fill="none"
 					height={size}
 					stroke="currentColor"

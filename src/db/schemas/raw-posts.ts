@@ -1,13 +1,13 @@
+import { relations } from "drizzle-orm";
 import {
+	boolean,
+	integer,
+	jsonb,
 	pgTable,
 	text,
 	timestamp,
-	jsonb,
 	uuid,
-	boolean,
-	integer,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
 import { organizations } from "./organizations";
 
 export const rawPosts = pgTable("raw_posts", {
@@ -39,6 +39,8 @@ export const rawPosts = pgTable("raw_posts", {
 	processing_started_at: timestamp("processing_started_at"),
 	processing_completed_at: timestamp("processing_completed_at"),
 	retry_after: timestamp("retry_after"),
+	// Scraper job that fetched this post (scrape_jobs.id)
+	jobId: uuid("job_id"),
 });
 
 export const rawPostsRelations = relations(rawPosts, ({ one }) => ({

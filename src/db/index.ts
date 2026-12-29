@@ -1,9 +1,8 @@
 import { createServerOnlyFn } from "@tanstack/react-start";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { env } from "@/lib/env";
-
 import * as schema from "@/db/schemas";
+import { env } from "@/lib/env";
 
 const driver = postgres(env.DATABASE_URL);
 

@@ -1,11 +1,14 @@
-import { CellContext, Row, Table, type ColumnDef } from "@tanstack/react-table";
-import { Checkbox } from "@/components/ui/checkbox";
+import type { CellContext, ColumnDef, Row, Table } from "@tanstack/react-table";
+import { OrgStatusBadge } from "@/components/admin/shared";
 import { DataTableRowActions } from "@/components/admin/table/data-row-actions";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export type Organization = {
 	id: string;
 	name: string;
 	bio: string;
+	logoUrl?: string | null;
+	category?: string | null;
 	instagramHandle: string;
 	profileUrl: string;
 	status: number;
@@ -38,10 +41,7 @@ export const generateSelect = <TData extends object>() => ({
 	enableHiding: false,
 });
 
-export const organizationColumns: ColumnDef<
-	Organization,
-	keyof Organization
->[] = [
+export const organizationColumns: ColumnDef<Organization, any>[] = [
 	generateSelect(),
 	{
 		accessorKey: "name",
@@ -49,7 +49,7 @@ export const organizationColumns: ColumnDef<
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Organization, Organization["name"]>) => (
-			<div className="hover:cursor-pointer">
+			<div>
 				{props.getValue().length > 25
 					? `${props.getValue().substring(0, 20)}..`
 					: props.getValue()}
@@ -65,7 +65,7 @@ export const organizationColumns: ColumnDef<
 		enableColumnFilter: true,
 		cell: (
 			props: CellContext<Organization, Organization["instagramHandle"]>,
-		) => <div className="hover:cursor-pointer">{props.getValue()}</div>,
+		) => <div>{props.getValue()}</div>,
 		enableSorting: true,
 	},
 	//     {
@@ -74,19 +74,29 @@ export const organizationColumns: ColumnDef<
 	//     filterFn: "includesString",
 	//     enableColumnFilter: true,
 	//     cell: (props: CellContext<Organization, Organization["profileUrl"]>) => (
-	//       <div className="hover:cursor-pointer">{props.getValue()}</div>
+	//       <div>{props.getValue()}</div>
 	//     ),
 	//     enableSorting: true,
 	//   },
 	{
 		accessorKey: "status",
 		header: "Status",
-		filterFn: "includesString",
+		filterFn: (row, id, value: string[]) =>
+			value.includes(String(row.getValue(id))),
 		enableColumnFilter: true,
 		cell: (props: CellContext<Organization, Organization["status"]>) => (
-			<div className="hover:cursor-pointer">{props.getValue()}</div>
+			<OrgStatusBadge status={props.getValue()} />
 		),
 		enableSorting: true,
+	},
+	{
+		id: "hasInstagram",
+		accessorFn: (row) => (row.instagramHandle ? "yes" : "no"),
+		header: () => null,
+		cell: () => null,
+		filterFn: (row, id, value: string[]) => value.includes(row.getValue(id)),
+		enableHiding: false,
+		enableSorting: false,
 	},
 	{
 		accessorKey: "totalPosts",
@@ -94,7 +104,7 @@ export const organizationColumns: ColumnDef<
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Organization, Organization["totalPosts"]>) => (
-			<div className="hover:cursor-pointer">{props.getValue()}</div>
+			<div>{props.getValue()}</div>
 		),
 		enableSorting: true,
 	},
@@ -104,7 +114,7 @@ export const organizationColumns: ColumnDef<
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Organization, Organization["totalEvents"]>) => (
-			<div className="hover:cursor-pointer">{props.getValue()}</div>
+			<div>{props.getValue()}</div>
 		),
 		enableSorting: true,
 	},
@@ -114,9 +124,7 @@ export const organizationColumns: ColumnDef<
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Organization, Organization["createdAt"]>) => (
-			<div className="hover:cursor-pointer">
-				{props.getValue().toLocaleDateString()}
-			</div>
+			<div>{props.getValue().toLocaleDateString()}</div>
 		),
 		enableSorting: true,
 	},
@@ -126,7 +134,7 @@ export const organizationColumns: ColumnDef<
 		filterFn: "includesString",
 		enableColumnFilter: true,
 		cell: (props: CellContext<Organization, Organization["lastScrapedAt"]>) => (
-			<div className="hover:cursor-pointer">
+			<div>
 				{props.getValue()?.toLocaleDateString() || (
 					<span className="text-muted-foreground">N/A</span>
 				)}

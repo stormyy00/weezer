@@ -6,7 +6,7 @@ export const Route = createFileRoute("/api/images/$")({
 		handlers: {
 			GET: async ({ params }) => {
 				// Extract the full path after /api/images/
-				const imagePath = params["_splat"];
+				const imagePath = params._splat;
 
 				// Validate path to prevent directory traversal attacks
 				if (

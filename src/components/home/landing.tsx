@@ -1,7 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
-import { Button } from "../ui/button";
 import { useTheme } from "@/hooks/use-theme";
 import { cn } from "@/lib/utils";
+import { Button } from "../ui/button";
 
 const Landing = () => {
 	const navigate = useNavigate();

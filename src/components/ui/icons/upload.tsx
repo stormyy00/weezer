@@ -66,6 +66,7 @@ const UploadIcon = forwardRef<UploadIconHandle, UploadIconProps>(
 		);
 
 		return (
+			// biome-ignore lint/a11y/noStaticElementInteractions: hover only drives the icon animation
 			<div
 				className={cn(className)}
 				onMouseEnter={handleMouseEnter}
@@ -73,6 +74,7 @@ const UploadIcon = forwardRef<UploadIconHandle, UploadIconProps>(
 				{...props}
 			>
 				<svg
+					aria-hidden="true"
 					fill="none"
 					height={size}
 					stroke="currentColor"
