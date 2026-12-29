@@ -10,8 +10,11 @@ export const Route = createFileRoute("/admin")({
 	// /admin, so the layout never renders for a signed-out or non-admin user.
 	beforeLoad: async () => {
 		const session = await getServerSession();
-		if (!session || session.user.role !== "admin") {
+		if (!session) {
 			throw redirect({ to: "/adminlogin" });
+		}
+		if (session.user.role !== "admin") {
+			throw redirect({ to: "/adminlogin", search: { error: "not_admin" } });
 		}
 		return { user: session.user };
 	},
