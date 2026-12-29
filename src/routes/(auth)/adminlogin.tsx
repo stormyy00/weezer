@@ -1,23 +1,11 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
-import { type CSSProperties, lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { FcGoogle } from "react-icons/fc";
 import { z } from "zod";
+import { CalendarFigure } from "@/components/admin/calendar-figure";
 import { Button } from "@/components/ui/button";
 import { SignInProvider } from "@/lib/signin";
-
-// The drawing is decoration, so its code loads after the form is usable.
-const Lockers = lazy(() =>
-	import("@lucasmarkes/hairline/react").then((m) => ({ default: m.Lockers })),
-);
-
-const lockerColors = {
-	"--hairline-plate": "var(--login-panel)",
-	"--hairline-hi": "#fff",
-	"--hairline-edge": "rgb(255 255 255 / 0.75)",
-	"--hairline-mid": "rgb(255 255 255 / 0.45)",
-	"--hairline-lo": "rgb(255 255 255 / 0.22)",
-} as CSSProperties;
 
 const errorMessage = (code: string) => {
 	if (code === "not_admin") {
@@ -123,18 +111,8 @@ function RouteComponent() {
 				</main>
 			</div>
 
-			<div
-				aria-hidden="true"
-				className="hidden items-center justify-center overflow-hidden bg-(--login-panel) [--login-panel:var(--ucr-blue)] dark:[--login-panel:#141827] lg:flex"
-			>
-				<div
-					className="aspect-[5/4] w-full max-w-3xl scale-125"
-					style={lockerColors}
-				>
-					<Suspense>
-						<Lockers className="animate-in fade-in duration-700 motion-reduce:animate-none" />
-					</Suspense>
-				</div>
+			<div className="hidden items-center justify-center bg-(--figure-plate) p-12 [--figure-plate:var(--ucr-blue)] dark:[--figure-plate:#141827] lg:flex">
+				<CalendarFigure className="max-w-xl" />
 			</div>
 		</div>
 	);
