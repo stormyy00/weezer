@@ -14,6 +14,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { ShareButton } from "@/components/ui/share-button";
+import { useCountView } from "@/lib/use-count-view";
 import type { NormalizedEvent } from "@/types/events";
 import { ScrollArea } from "../ui/scroll-area";
 import { Separator } from "../ui/separator";
@@ -26,6 +27,7 @@ type EventDetailProps = {
 
 const EventDetail = ({ event, isOpen, onClose }: EventDetailProps) => {
 	const [currentImageIndex, setCurrentImageIndex] = useState(0);
+	useCountView("event", isOpen ? event.id : undefined);
 
 	const hasMultipleImages = event.media.all.length > 1;
 	const isTimeUnknown = event.date.time === "12:00 AM";

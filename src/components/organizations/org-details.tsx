@@ -9,6 +9,7 @@ import { SOCIALS } from "@/data/socials";
 import type { OrganizationRecord } from "@/fn/organization";
 import { parseEventDate } from "@/lib/date-utils";
 import { normalizeEvent } from "@/lib/event-normalizer";
+import { useCountView } from "@/lib/use-count-view";
 import type { NormalizedEvent, RawEvent } from "@/types/events";
 
 const formatDisplayDate = (dateKey: string) => {
@@ -68,6 +69,7 @@ type OrgDetailsProps = {
 
 const OrgDetails = ({ organization, events, eventId }: OrgDetailsProps) => {
 	const navigate = useNavigate();
+	useCountView("organization", organization?.id);
 	const [selectedEvent, setSelectedEvent] = useState<NormalizedEvent | null>(
 		null,
 	);

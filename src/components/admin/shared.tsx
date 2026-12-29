@@ -4,10 +4,10 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import type {
 	AlertSeverity,
-	FeedbackStatus,
 	JobStatus,
 	RawPostStatus,
 } from "@/data/mock/admin";
+import type { FeedbackStatus } from "@/fn/feedback";
 import { cn } from "@/lib/utils";
 
 // ============================================

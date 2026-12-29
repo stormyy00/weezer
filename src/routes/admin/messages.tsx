@@ -1,60 +1,112 @@
+import {
+	keepPreviousData,
+	useInfiniteQuery,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Archive, CheckCircle2, Mail } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Archive, CheckCircle2, Mail, RotateCcw } from "lucide-react";
+import { useState } from "react";
 import { z } from "zod";
 import {
+	errorText,
 	FeedbackStatusBadge,
 	FilterPills,
 	formatDateTime,
 	KeyValue,
-	MockBanner,
 	PageHeader,
 	timeAgo,
-	useMockNotice,
+	useNotice,
 } from "@/components/admin/shared";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import {
+	FEEDBACK_CATEGORIES,
+	type FeedbackMessage,
 	type FeedbackStatus,
-	MOCK_FEEDBACK,
-	type MockFeedback,
-} from "@/data/mock/admin";
+	getFeedback,
+	getFeedbackById,
+	getFeedbackCounts,
+	setFeedbackStatus,
+} from "@/fn/feedback";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/messages")({
 	component: RouteComponent,
-	validateSearch: z.object({ id: z.string().optional() }),
+	validateSearch: z.object({ id: z.uuid().optional().catch(undefined) }),
 });
 
 type Filter = "open" | "all" | FeedbackStatus;
+type Category = "all" | (typeof FEEDBACK_CATEGORIES)[number];
+
+const STATUS_DONE: Record<FeedbackStatus, string> = {
+	pending: "Moved back to pending",
+	in_progress: "Marked in progress",
+	resolved: "Resolved",
+	archived: "Archived",
+};
+
+/** Opens the admin's own mail app with the message quoted. */
+const replyHref = (m: FeedbackMessage) =>
+	`mailto:${encodeURIComponent(m.email ?? "")}?subject=${encodeURIComponent(
+		`Re: your ${m.category.toLowerCase()} on UCR Events`,
+	)}&body=${encodeURIComponent(
+		`\n\n${m.message
+			.split("\n")
+			.map((l) => `> ${l}`)
+			.join("\n")}`,
+	)}`;
 
 function RouteComponent() {
 	const { id } = Route.useSearch();
 	const navigate = useNavigate({ from: "/admin/messages" });
-	const [items, setItems] = useState<MockFeedback[]>(MOCK_FEEDBACK);
+	const qc = useQueryClient();
 	const [filter, setFilter] = useState<Filter>("open");
-	const [category, setCategory] = useState("all");
-	const [reply, setReply] = useState("");
-	const [notice, notify] = useMockNotice();
+	const [category, setCategory] = useState<Category>("all");
+	const [notice, notify] = useNotice();
 
-	const shown = useMemo(
-		() =>
-			items.filter(
-				(m) =>
-					(filter === "all" ||
-						(filter === "open"
-							? m.status === "pending" || m.status === "in_progress"
-							: m.status === filter)) &&
-					(category === "all" || m.category === category),
-			),
-		[items, filter, category],
-	);
-	const selected = items.find((m) => m.id === id) ?? shown[0];
+	const list = useInfiniteQuery({
+		queryKey: ["admin-feedback", filter, category],
+		queryFn: ({ pageParam }) =>
+			getFeedback({ data: { status: filter, category, offset: pageParam } }),
+		initialPageParam: 0,
+		getNextPageParam: (last) => last.nextOffset,
+		placeholderData: keepPreviousData,
+	});
+	const shown = list.data?.pages.flatMap((p) => p.messages) ?? [];
+	const counts = useQuery({
+		queryKey: ["admin-feedback-counts"],
+		queryFn: () => getFeedbackCounts(),
+	}).data;
 
-	const setStatus = (m: MockFeedback, status: FeedbackStatus) => {
-		setItems((xs) => xs.map((x) => (x.id === m.id ? { ...x, status } : x)));
-		notify(`updateFeedbackStatus ${JSON.stringify({ id: m.id, status })}`);
-	};
+	// A linked message may not be in the current list (other filter, older page)
+	const inList = shown.find((m) => m.id === id);
+	const linked = useQuery({
+		queryKey: ["admin-feedback-message", id],
+		queryFn: () => getFeedbackById({ data: { id: id ?? "" } }),
+		enabled: Boolean(id) && !inList && !list.isPending,
+	});
+	const selected = id ? (inList ?? linked.data ?? null) : (shown[0] ?? null);
+
+	const update = useMutation({
+		mutationFn: (v: { id: string; status: FeedbackStatus }) =>
+			setFeedbackStatus({ data: v }),
+		onSuccess: (message, { id: messageId, status }) => {
+			if (!message) {
+				notify("That message no longer exists", true);
+			} else {
+				// Keep it open even when its new status takes it out of this list
+				qc.setQueryData(["admin-feedback-message", messageId], message);
+				navigate({ search: { id: messageId }, replace: true });
+				notify(STATUS_DONE[status]);
+			}
+			qc.invalidateQueries({ queryKey: ["admin-feedback"] });
+			qc.invalidateQueries({ queryKey: ["admin-feedback-counts"] });
+		},
+		onError: (e) => notify(errorText(e), true),
+	});
+	const setStatus = (m: FeedbackMessage, status: FeedbackStatus) =>
+		update.mutate({ id: m.id, status });
 
 	return (
 		<div className="flex flex-col gap-6 p-4 md:p-6">
@@ -62,7 +114,6 @@ function RouteComponent() {
 				title="Messages"
 				description="Feedback and contact requests sent from the public feedback form."
 			/>
-			<MockBanner note="Reads the feedback table in Part 2; replies would go out by email." />
 
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<FilterPills<Filter>
@@ -72,28 +123,29 @@ function RouteComponent() {
 						{
 							value: "open",
 							label: "Open",
-							count: items.filter(
-								(m) => m.status === "pending" || m.status === "in_progress",
-							).length,
+							count: counts && counts.pending + counts.in_progress,
 						},
-						{ value: "pending", label: "Pending" },
-						{ value: "in_progress", label: "In progress" },
-						{ value: "resolved", label: "Resolved" },
-						{ value: "archived", label: "Archived" },
-						{ value: "all", label: "All", count: items.length },
+						{ value: "pending", label: "Pending", count: counts?.pending },
+						{
+							value: "in_progress",
+							label: "In progress",
+							count: counts?.in_progress,
+						},
+						{ value: "resolved", label: "Resolved", count: counts?.resolved },
+						{ value: "archived", label: "Archived", count: counts?.archived },
+						{ value: "all", label: "All" },
 					]}
 				/>
 				<select
 					value={category}
-					onChange={(e) => setCategory(e.target.value)}
+					onChange={(e) => setCategory(e.target.value as Category)}
 					className="h-9 rounded-md border bg-background px-2 text-sm"
 					aria-label="Category"
 				>
 					<option value="all">All categories</option>
-					<option>Organization Contact</option>
-					<option>Bug Report</option>
-					<option>Feature Request</option>
-					<option>General Feedback</option>
+					{FEEDBACK_CATEGORIES.map((c) => (
+						<option key={c}>{c}</option>
+					))}
 				</select>
 			</div>
 
@@ -133,8 +185,26 @@ function RouteComponent() {
 					))}
 					{shown.length === 0 && (
 						<p className="p-6 text-center text-sm text-muted-foreground">
-							No messages.
+							{list.isPending
+								? "Loading…"
+								: list.isError
+									? `Couldn't load messages: ${errorText(list.error)}`
+									: filter === "open"
+										? "Nothing waiting for a reply."
+										: "No messages."}
 						</p>
+					)}
+					{list.hasNextPage && (
+						<div className="p-3 text-center">
+							<Button
+								size="sm"
+								variant="ghost"
+								disabled={list.isFetchingNextPage}
+								onClick={() => list.fetchNextPage()}
+							>
+								{list.isFetchingNextPage ? "Loading…" : "Load older messages"}
+							</Button>
+						</div>
 					)}
 				</div>
 
@@ -165,54 +235,67 @@ function RouteComponent() {
 								}}
 							/>
 							<div className="flex flex-wrap gap-2">
-								<Button
-									size="sm"
-									variant="outline"
-									onClick={() => setStatus(selected, "in_progress")}
-								>
-									Mark in progress
-								</Button>
-								<Button
-									size="sm"
-									variant="outline"
-									onClick={() => setStatus(selected, "resolved")}
-								>
-									<CheckCircle2 /> Resolve
-								</Button>
-								<Button
-									size="sm"
-									variant="outline"
-									onClick={() => setStatus(selected, "archived")}
-								>
-									<Archive /> Archive
-								</Button>
-							</div>
-							{selected.email && (
-								<div className="flex flex-col gap-2">
-									<Textarea
-										value={reply}
-										onChange={(e) => setReply(e.target.value)}
-										placeholder={`Reply to ${selected.email}…`}
-										rows={4}
-									/>
+								{selected.email && (
+									<Button asChild size="sm">
+										<a href={replyHref(selected)}>
+											<Mail /> Reply by email
+										</a>
+									</Button>
+								)}
+								{selected.status === "pending" && (
 									<Button
 										size="sm"
-										className="w-fit bg-ucr-blue text-white hover:bg-ucr-blue/90 dark:bg-ucr-gold dark:text-black"
-										disabled={!reply.trim()}
-										onClick={() => {
-											notify(
-												`replyToFeedback ${JSON.stringify({ id: selected.id, body: reply })}`,
-											);
-											setReply("");
-										}}
+										variant="outline"
+										disabled={update.isPending}
+										onClick={() => setStatus(selected, "in_progress")}
 									>
-										<Mail /> Send reply
+										Mark in progress
 									</Button>
-								</div>
-							)}
+								)}
+								{(selected.status === "pending" ||
+									selected.status === "in_progress") && (
+									<Button
+										size="sm"
+										variant="outline"
+										disabled={update.isPending}
+										onClick={() => setStatus(selected, "resolved")}
+									>
+										<CheckCircle2 /> Resolve
+									</Button>
+								)}
+								{(selected.status === "resolved" ||
+									selected.status === "archived") && (
+									<Button
+										size="sm"
+										variant="outline"
+										disabled={update.isPending}
+										onClick={() => setStatus(selected, "pending")}
+									>
+										<RotateCcw /> Reopen
+									</Button>
+								)}
+								{selected.status !== "archived" && (
+									<Button
+										size="sm"
+										variant="outline"
+										disabled={update.isPending}
+										onClick={() => setStatus(selected, "archived")}
+									>
+										<Archive /> Archive
+									</Button>
+								)}
+							</div>
 						</div>
 					) : (
-						<p className="text-sm text-muted-foreground">Select a message.</p>
+						<p className="text-sm text-muted-foreground">
+							{id && linked.isLoading
+								? "Loading…"
+								: id && !list.isPending
+									? "That message doesn't exist."
+									: shown.length > 0
+										? "Select a message."
+										: ""}
+						</p>
 					)}
 				</div>
 			</div>

@@ -1,24 +1,24 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowDown } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { EntityLink } from "@/components/admin/entity-link";
 import {
+	errorText,
 	FilterPills,
-	formatDateTime,
-	MockBanner,
 	PageHeader,
 	Section,
 	StatCard,
 } from "@/components/admin/shared";
+import { getTopProfiles } from "@/fn/jobs";
 import {
-	type EngagementRow,
-	MOCK_DAILY_PUBLIC,
-	MOCK_DAILY_STATS,
-	MOCK_EVENT_ENGAGEMENT,
-	MOCK_ORG_ENGAGEMENT,
-	MOCK_PUBLIC_TOTALS,
-	MOCK_TOP_PROFILES,
-} from "@/data/mock/admin";
+	type DailyScraperStat,
+	type EngagementSort,
+	getPublicStats,
+	getScraperStats,
+	getTopEngagement,
+	type PublicStats as PublicStatsData,
+} from "@/fn/stats";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/statistics")({
@@ -162,8 +162,29 @@ const RankList = ({
 	);
 };
 
-type SortKey = "viewed" | "shared" | "rate";
-const shareRate = (r: EngagementRow) => (r.viewed ? r.shared / r.viewed : 0);
+type Range = "7" | "14" | "30";
+
+/** Event times are PT wall times stored with a UTC marker. */
+const eventDate = (iso: string) =>
+	new Date(iso).toLocaleDateString("en-US", {
+		timeZone: "UTC",
+		month: "short",
+		day: "numeric",
+		year: "numeric",
+	});
+
+/**
+ * Shares were counted long before views were, so older rows can have more
+ * shares than views. A rate means nothing there.
+ */
+const shareRate = (viewed: number, shared: number) =>
+	viewed > 0 && shared <= viewed
+		? `${((shared / viewed) * 100).toFixed(1)}%`
+		: "—";
+
+const Message = ({ children }: { children: ReactNode }) => (
+	<p className="py-8 text-center text-sm text-muted-foreground">{children}</p>
+);
 
 const SortHeader = ({
 	k,
@@ -171,9 +192,9 @@ const SortHeader = ({
 	setSort,
 	children,
 }: {
-	k: SortKey;
-	sort: SortKey;
-	setSort: (k: SortKey) => void;
+	k: EngagementSort;
+	sort: EngagementSort;
+	setSort: (k: EngagementSort) => void;
 	children: ReactNode;
 }) => (
 	<th className="pb-2 text-right font-medium">
@@ -191,22 +212,19 @@ const SortHeader = ({
 	</th>
 );
 
-/** Sortable views / shares / share-rate table for events or orgs. */
-const EngagementTable = ({
-	rows,
-	kind,
-}: {
-	rows: EngagementRow[];
-	kind: "event" | "organization";
-}) => {
-	const [sort, setSort] = useState<SortKey>("viewed");
-	const sorted = useMemo(
-		() =>
-			[...rows].sort((a, b) =>
-				sort === "rate" ? shareRate(b) - shareRate(a) : b[sort] - a[sort],
-			),
-		[rows, sort],
-	);
+/** Top ten events or orgs, sorted by views or shares. */
+const EngagementTable = ({ kind }: { kind: "event" | "organization" }) => {
+	const [sort, setSort] = useState<EngagementSort>("viewed");
+	const query = useQuery({
+		queryKey: ["admin-top-engagement", kind, sort],
+		queryFn: () => getTopEngagement({ data: { kind, sort } }),
+		placeholderData: keepPreviousData,
+	});
+	if (query.isPending) return <Message>Loading…</Message>;
+	if (query.isError)
+		return <Message>Couldn't load this: {errorText(query.error)}</Message>;
+	if (query.data.length === 0)
+		return <Message>No views or shares counted yet.</Message>;
 	return (
 		<div className="overflow-x-auto">
 			<table className="w-full text-sm">
@@ -221,30 +239,26 @@ const EngagementTable = ({
 						<SortHeader k="shared" sort={sort} setSort={setSort}>
 							Shares
 						</SortHeader>
-						<SortHeader k="rate" sort={sort} setSort={setSort}>
-							Share rate
-						</SortHeader>
+						<th className="pb-2 text-right font-medium">Share rate</th>
 					</tr>
 				</thead>
 				<tbody className="divide-y tabular-nums">
-					{sorted.map((r) => (
+					{query.data.map((r) => (
 						<tr key={r.id}>
 							<td className="py-2 pr-3">
 								<EntityLink kind={kind} id={r.id}>
 									{r.name}
 								</EntityLink>
-								{(r.org || r.startAt) && (
+								{r.startAt && (
 									<div className="text-xs text-muted-foreground">
-										{r.org?.name}
-										{r.org && r.startAt && " · "}
-										{r.startAt && formatDateTime(r.startAt)}
+										{eventDate(r.startAt)}
 									</div>
 								)}
 							</td>
 							<td className="py-2 text-right">{r.viewed.toLocaleString()}</td>
 							<td className="py-2 text-right">{r.shared.toLocaleString()}</td>
 							<td className="py-2 text-right">
-								{(shareRate(r) * 100).toFixed(1)}%
+								{shareRate(r.viewed, r.shared)}
 							</td>
 						</tr>
 					))}
@@ -254,30 +268,10 @@ const EngagementTable = ({
 	);
 };
 
-const topBy = (
-	rows: EngagementRow[],
-	key: "viewed" | "shared",
-	kind: "event" | "organization",
-) =>
-	[...rows]
-		.sort((a, b) => b[key] - a[key])
-		.slice(0, 5)
-		.map((r) => ({
-			key: r.id,
-			label: (
-				<EntityLink kind={kind} id={r.id}>
-					{r.name}
-				</EntityLink>
-			),
-			value: r[key],
-			unit: key === "viewed" ? "views" : "shares",
-		}));
-
 function RouteComponent() {
 	const [tab, setTab] = useState<"public" | "scraper">("public");
-	const [range, setRange] = useState<"7" | "14">("14");
+	const [range, setRange] = useState<Range>("14");
 	const [asTable, setAsTable] = useState(false);
-	const n = range === "7" ? -7 : -14;
 
 	return (
 		<div className="flex flex-col gap-6 p-4 md:p-6">
@@ -286,12 +280,13 @@ function RouteComponent() {
 				description="What people do on the public site, and how the scraper is doing over time."
 				actions={
 					<div className="flex flex-wrap items-center gap-3">
-						<FilterPills<"7" | "14">
+						<FilterPills<Range>
 							value={range}
 							onChange={setRange}
 							options={[
 								{ value: "7", label: "7 days" },
 								{ value: "14", label: "14 days" },
+								{ value: "30", label: "30 days" },
 							]}
 						/>
 						<FilterPills<"chart" | "table">
@@ -315,42 +310,70 @@ function RouteComponent() {
 			/>
 
 			{tab === "public" ? (
-				<PublicStats
-					data={MOCK_DAILY_PUBLIC.slice(n)}
-					range={range}
-					asTable={asTable}
-				/>
+				<PublicTab range={range} asTable={asTable} />
 			) : (
-				<ScraperStats
-					data={MOCK_DAILY_STATS.slice(n)}
-					range={range}
-					asTable={asTable}
-				/>
+				<ScraperTab range={range} asTable={asTable} />
 			)}
 		</div>
 	);
 }
 
+const PublicTab = ({ range, asTable }: { range: Range; asTable: boolean }) => {
+	const query = useQuery({
+		queryKey: ["admin-public-stats", range],
+		queryFn: () => getPublicStats({ data: { days: Number(range) } }),
+		placeholderData: keepPreviousData,
+	});
+	if (query.isPending) return <Message>Loading…</Message>;
+	if (query.isError)
+		return (
+			<Message>Couldn't load statistics: {errorText(query.error)}</Message>
+		);
+	return <PublicStats {...query.data} range={range} asTable={asTable} />;
+};
+
+const ScraperTab = ({ range, asTable }: { range: Range; asTable: boolean }) => {
+	const query = useQuery({
+		queryKey: ["admin-scraper-stats", range],
+		queryFn: () => getScraperStats({ data: { days: Number(range) } }),
+		placeholderData: keepPreviousData,
+	});
+	if (query.isPending) return <Message>Loading…</Message>;
+	if (query.isError)
+		return (
+			<Message>Couldn't load statistics: {errorText(query.error)}</Message>
+		);
+	return <ScraperStats data={query.data} range={range} asTable={asTable} />;
+};
+
 const PublicStats = ({
-	data,
+	daily: data,
+	totals: t,
+	countingSince,
 	range,
 	asTable,
-}: {
-	data: typeof MOCK_DAILY_PUBLIC;
-	range: string;
-	asTable: boolean;
-}) => {
+}: PublicStatsData & { range: Range; asTable: boolean }) => {
 	const sum = (f: (d: (typeof data)[number]) => number) =>
 		data.reduce((acc, d) => acc + f(d), 0);
 	const ev = sum((d) => d.eventViews);
 	const es = sum((d) => d.eventShares);
 	const ov = sum((d) => d.orgViews);
 	const os = sum((d) => d.orgShares);
-	const t = MOCK_PUBLIC_TOTALS;
 
 	return (
 		<>
-			<MockBanner note="All-time totals and the top lists come from the existing viewed/shared columns. Daily trends need an engagement log table or PostHog in Part 2." />
+			{countingSince === null ? (
+				<p className="text-sm text-muted-foreground">
+					No daily numbers yet. They start with the next view or share.
+				</p>
+			) : (
+				countingSince > data[0].date && (
+					<p className="text-sm text-muted-foreground">
+						Daily numbers start on {dayLabel(countingSince)}. Earlier days show
+						as zero.
+					</p>
+				)
+			)}
 
 			<div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
 				<StatCard
@@ -375,8 +398,7 @@ const PublicStats = ({
 				/>
 				<StatCard
 					label="Event share rate"
-					value={`${((es / Math.max(1, ev)) * 100).toFixed(1)}%`}
-					t="green"
+					value={shareRate(ev, es)}
 					sub="shares per view"
 				/>
 			</div>
@@ -412,29 +434,10 @@ const PublicStats = ({
 
 			<div className="grid gap-6 xl:grid-cols-2">
 				<Section title="Events: views and shares">
-					<EngagementTable rows={MOCK_EVENT_ENGAGEMENT} kind="event" />
+					<EngagementTable kind="event" />
 				</Section>
 				<Section title="Organizations: views and shares">
-					<EngagementTable rows={MOCK_ORG_ENGAGEMENT} kind="organization" />
-				</Section>
-			</div>
-
-			<div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-				<Section title="Most viewed events">
-					<RankList rows={topBy(MOCK_EVENT_ENGAGEMENT, "viewed", "event")} />
-				</Section>
-				<Section title="Most shared events">
-					<RankList rows={topBy(MOCK_EVENT_ENGAGEMENT, "shared", "event")} />
-				</Section>
-				<Section title="Most viewed orgs">
-					<RankList
-						rows={topBy(MOCK_ORG_ENGAGEMENT, "viewed", "organization")}
-					/>
-				</Section>
-				<Section title="Most shared orgs">
-					<RankList
-						rows={topBy(MOCK_ORG_ENGAGEMENT, "shared", "organization")}
-					/>
+					<EngagementTable kind="organization" />
 				</Section>
 			</div>
 		</>
@@ -446,10 +449,14 @@ const ScraperStats = ({
 	range,
 	asTable,
 }: {
-	data: typeof MOCK_DAILY_STATS;
-	range: string;
+	data: DailyScraperStat[];
+	range: Range;
 	asTable: boolean;
 }) => {
+	const profiles = useQuery({
+		queryKey: ["admin-top-profiles", Number(range)],
+		queryFn: () => getTopProfiles({ data: { days: Number(range) } }),
+	});
 	const sum = (f: (d: (typeof data)[number]) => number) =>
 		data.reduce((acc, d) => acc + f(d), 0);
 	const jobs = sum((d) => d.jobs);
@@ -457,7 +464,6 @@ const ScraperStats = ({
 
 	return (
 		<>
-			<MockBanner note="Job stats need the Part 2 job table." />
 			<div className="grid grid-cols-2 gap-3 md:grid-cols-4">
 				<StatCard label="Jobs run" value={jobs} sub={`last ${range} days`} />
 				<StatCard
@@ -516,18 +522,26 @@ const ScraperStats = ({
 			)}
 
 			<Section title="Most scraped profiles">
-				<RankList
-					rows={MOCK_TOP_PROFILES.map((p) => ({
-						key: p.handle,
-						label: (
-							<EntityLink kind="organization" id={p.orgId}>
-								{p.orgName}
-							</EntityLink>
-						),
-						value: p.events,
-						unit: "events",
-					}))}
-				/>
+				{profiles.isPending ? (
+					<Message>Loading…</Message>
+				) : profiles.isError ? (
+					<Message>Couldn't load this: {errorText(profiles.error)}</Message>
+				) : profiles.data.length === 0 ? (
+					<Message>Nothing scraped in the last {range} days.</Message>
+				) : (
+					<RankList
+						rows={profiles.data.map((p) => ({
+							key: p.orgId,
+							label: (
+								<EntityLink kind="organization" id={p.orgId}>
+									{p.orgName}
+								</EntityLink>
+							),
+							value: p.scrapes,
+							unit: p.scrapes === 1 ? "scrape" : "scrapes",
+						}))}
+					/>
+				)}
 			</Section>
 		</>
 	);

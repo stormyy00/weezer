@@ -4,11 +4,14 @@ import {
 	asc,
 	desc,
 	eq,
+	getTableColumns,
 	gte,
 	ilike,
+	inArray,
 	isNotNull,
 	lt,
 	or,
+	type SQL,
 	sql,
 } from "drizzle-orm";
 import { z } from "zod";
@@ -23,7 +26,32 @@ const formatLocalTime = (date: Date | null) => {
 	return date.toISOString();
 };
 
-const mapEvents = (result: Array<typeof events.$inferSelect>): RawEvent[] =>
+// List queries skip the raw LLM extraction data: it's large, and only the admin
+// detail page shows it.
+const {
+	evidence: _evidence,
+	sources: _sources,
+	...listColumns
+} = getTableColumns(events);
+// The public site doesn't use the LLM's confidence scores either.
+const { confidence: _confidence, ...publicColumns } = listColumns;
+
+type EventRow = Omit<
+	typeof events.$inferSelect,
+	"evidence" | "sources" | "confidence"
+> & { evidence?: unknown; confidence?: unknown };
+
+/** Whether any event matches. Stops at the first one instead of counting all. */
+const hasEvent = async (where: SQL | undefined) => {
+	const rows = await db
+		.select({ id: events.id })
+		.from(events)
+		.where(where)
+		.limit(1);
+	return rows.length > 0;
+};
+
+const mapEvents = (result: EventRow[]): RawEvent[] =>
 	result.map((event) => {
 		const mediaUrls = Array.isArray(event.imageUrls)
 			? (event.imageUrls as string[])
@@ -67,7 +95,7 @@ export const getOrganizationEvents = createServerFn()
 	.handler(async ({ data }): Promise<RawEvent[]> => {
 		// Since organizationId is now a JSONB array, we need to check if it contains the ID
 		const result = await db
-			.select()
+			.select(publicColumns)
 			.from(events)
 			.where(
 				sql`${events.organizationId}::jsonb @> ${JSON.stringify([data.organizationId])}::jsonb`,
@@ -91,18 +119,10 @@ function getProxiedImageUrl(r2Url: string): string {
 	}
 }
 
-export const getEvents = createServerFn().handler(
-	async (): Promise<RawEvent[]> => {
-		const result = await db.select().from(events);
-
-		return mapEvents(result);
-	},
-);
-
 export const getEventsAdmin = createServerFn()
 	.middleware([authenticate])
 	.handler(async (): Promise<RawEvent[]> => {
-		const result = await db.select().from(events);
+		const result = await db.select(listColumns).from(events);
 
 		return mapEvents(result);
 	});
@@ -123,7 +143,10 @@ export const getEventById = createServerFn()
 export const getEventByIdPublic = createServerFn()
 	.inputValidator(z.object({ id: z.string() }))
 	.handler(async ({ data }): Promise<RawEvent | null> => {
-		const result = await db.select().from(events).where(eq(events.id, data.id));
+		const result = await db
+			.select(publicColumns)
+			.from(events)
+			.where(eq(events.id, data.id));
 
 		if (result.length === 0) {
 			return null;
@@ -143,7 +166,7 @@ export const updateEvents = createServerFn()
 		await db
 			.update(events)
 			.set({ updatedAt: sql`NOW()` })
-			.where(sql`${events.id} = ANY(${data.eventIds})`);
+			.where(inArray(events.id, data.eventIds));
 	});
 
 export const deleteEvent = createServerFn()
@@ -285,7 +308,7 @@ export const getEventsPaginated = createServerFn()
 			const todayEnd = getEndOfDay(now);
 
 			const result = await db
-				.select()
+				.select(publicColumns)
 				.from(events)
 				.where(
 					and(gte(events.startAt, todayStart), lt(events.startAt, todayEnd)),
@@ -304,7 +327,7 @@ export const getEventsPaginated = createServerFn()
 			const weekEnd = getEndOfWeek(now);
 
 			const result = await db
-				.select()
+				.select(publicColumns)
 				.from(events)
 				.where(
 					and(
@@ -369,21 +392,15 @@ export const getEventsPaginated = createServerFn()
 			const minBound = ceiling < dayEnd ? ceiling : dayEnd;
 			const pageEnd = minBound;
 
+			// Events before this day (dayStart is always before the limit)
+			const earlier = and(
+				lt(events.startAt, dayStart),
+				gte(events.startAt, floor),
+			);
+
 			// If the window is empty or inverted, short-circuit and rely on hasMore below
 			if (pageEnd <= dayStart) {
-				const checkMoreEmpty = await db
-					.select({ count: sql<number>`COUNT(*)` })
-					.from(events)
-					.where(
-						and(
-							lt(events.startAt, dayStart),
-							lt(events.startAt, limit),
-							gte(events.startAt, floor),
-							isNotNull(events.startAt),
-						),
-					);
-
-				const hasMoreEmpty = Number(checkMoreEmpty[0]?.count ?? 0) > 0;
+				const hasMoreEmpty = await hasEvent(earlier);
 				return {
 					events: [],
 					nextCursor: hasMoreEmpty ? dayStart.toISOString() : null,
@@ -391,39 +408,27 @@ export const getEventsPaginated = createServerFn()
 				};
 			}
 
-			const result = await db
-				.select()
-				.from(events)
-				.where(
-					and(
-						gte(events.startAt, dayStart),
-						lt(events.startAt, pageEnd),
-						isNotNull(events.startAt),
-						lt(events.startAt, limit),
-						gte(events.startAt, floor),
-					),
-				)
-				.orderBy(desc(events.startAt));
+			const [result, hasMore] = await Promise.all([
+				db
+					.select(publicColumns)
+					.from(events)
+					.where(
+						and(
+							gte(events.startAt, dayStart),
+							lt(events.startAt, pageEnd),
+							isNotNull(events.startAt),
+							lt(events.startAt, limit),
+							gte(events.startAt, floor),
+						),
+					)
+					.orderBy(desc(events.startAt)),
+				hasEvent(earlier),
+			]);
 
 			// Safety filter in case any rows slip through at/after the limit
 			const filtered = result.filter(
 				(row) => row.startAt && row.startAt < limit,
 			);
-
-			// Determine if there are events before this day (only count actual past events)
-			const checkMore = await db
-				.select({ count: sql<number>`COUNT(*)` })
-				.from(events)
-				.where(
-					and(
-						lt(events.startAt, dayStart),
-						lt(events.startAt, limit),
-						gte(events.startAt, floor),
-						isNotNull(events.startAt),
-					),
-				);
-
-			const hasMore = Number(checkMore[0]?.count ?? 0) > 0;
 
 			return {
 				events: mapEvents(filtered),
@@ -455,25 +460,21 @@ export const getEventsPaginated = createServerFn()
 		// For today, avoid returning already-started events earlier today
 		const pageStart = bound > dayStart ? bound : dayStart;
 
-		const result = await db
-			.select()
-			.from(events)
-			.where(
-				and(
-					gte(events.startAt, pageStart),
-					lt(events.startAt, dayEnd),
-					isNotNull(events.startAt),
-				),
-			)
-			.orderBy(asc(events.startAt));
-
-		// Determine if there are events after this day
-		const checkMore = await db
-			.select({ count: sql<number>`COUNT(*)` })
-			.from(events)
-			.where(and(gte(events.startAt, dayEnd), isNotNull(events.startAt)));
-
-		const hasMore = Number(checkMore[0]?.count ?? 0) > 0;
+		const [result, hasMore] = await Promise.all([
+			db
+				.select(publicColumns)
+				.from(events)
+				.where(
+					and(
+						gte(events.startAt, pageStart),
+						lt(events.startAt, dayEnd),
+						isNotNull(events.startAt),
+					),
+				)
+				.orderBy(asc(events.startAt)),
+			// Are there events after this day?
+			hasEvent(gte(events.startAt, dayEnd)),
+		]);
 
 		return {
 			events: mapEvents(result),
@@ -502,47 +503,33 @@ export const getEventCounts = createServerFn().handler(
 			getSchoolYearStartYear(now),
 		).start;
 
-		// Run separate count queries for reliability
-		const [todayResult, weekResult, upcomingResult, pastResult] =
-			await Promise.all([
-				db
-					.select({ count: sql<number>`count(*)` })
-					.from(events)
-					.where(
-						and(gte(events.startAt, todayStart), lt(events.startAt, todayEnd)),
-					),
-				db
-					.select({ count: sql<number>`count(*)` })
-					.from(events)
-					.where(
-						and(
-							isNotNull(events.startAt),
-							gte(events.startAt, weekStart),
-							lt(events.startAt, weekEnd),
-						),
-					),
-				db
-					.select({ count: sql<number>`count(*)` })
-					.from(events)
-					.where(and(isNotNull(events.startAt), gte(events.startAt, now))),
-				db
-					.select({ count: sql<number>`count(*)` })
-					.from(events)
-					.where(
-						and(
-							isNotNull(events.startAt),
-							lt(events.startAt, now),
-							gte(events.startAt, currentYearStart),
-						),
-					),
-			]);
+		const countWhere = (where: SQL | undefined) =>
+			sql<number>`(count(*) filter (where ${where}))::int`;
 
-		return {
-			today: Number(todayResult[0]?.count ?? 0),
-			week: Number(weekResult[0]?.count ?? 0),
-			upcoming: Number(upcomingResult[0]?.count ?? 0),
-			past: Number(pastResult[0]?.count ?? 0),
-		};
+		// One pass over the current school year (and this week, which can start
+		// just before it) instead of four separate queries.
+		const [counts] = await db
+			.select({
+				today: countWhere(
+					and(gte(events.startAt, todayStart), lt(events.startAt, todayEnd)),
+				),
+				week: countWhere(
+					and(gte(events.startAt, weekStart), lt(events.startAt, weekEnd)),
+				),
+				upcoming: countWhere(gte(events.startAt, now)),
+				past: countWhere(
+					and(lt(events.startAt, now), gte(events.startAt, currentYearStart)),
+				),
+			})
+			.from(events)
+			.where(
+				gte(
+					events.startAt,
+					weekStart < currentYearStart ? weekStart : currentYearStart,
+				),
+			);
+
+		return counts;
 	},
 );
 
@@ -562,7 +549,7 @@ export const searchEvents = createServerFn()
 		).start;
 
 		const result = await db
-			.select()
+			.select(publicColumns)
 			.from(events)
 			.where(
 				and(
