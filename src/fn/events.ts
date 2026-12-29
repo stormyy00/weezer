@@ -16,6 +16,7 @@ import { db } from "@/db";
 import { events } from "@/db/schemas";
 import type { RawEvent } from "@/types/events";
 import { authenticate } from "@/middleware/auth";
+import { getSchoolYearBounds, getSchoolYearStartYear } from "@/lib/school-year";
 
 const formatLocalTime = (date: Date | null) => {
 	if (!date) return null;
@@ -245,7 +246,11 @@ function getEndOfWeek(date: Date): Date {
 
 // Input validation schema for paginated events
 const paginatedEventsSchema = z.object({
-	view: z.enum(["upcoming", "week", "past", "today"]).default("upcoming"),
+	view: z
+		.enum(["upcoming", "week", "past", "today", "archive"])
+		.default("upcoming"),
+	// Start year of the school year to browse (archive view only), e.g. 2025 = 2025-2026
+	schoolYear: z.number().int().min(2000).max(2100).optional(),
 	direction: z.enum(["upcoming", "past"]).optional(),
 	cursor: z.string().optional(), // ISO date string
 	days: z.number().int().positive().max(14).default(2),
@@ -264,6 +269,9 @@ export const getEventsPaginated = createServerFn()
 		const { view, direction: _direction, cursor } = data;
 		// Use PT time since DB stores PT times with UTC marker
 		const now = getNowInPT();
+		const currentYearStart = getSchoolYearBounds(
+			getSchoolYearStartYear(now),
+		).start;
 
 		// Handle different views
 		if (view === "today") {
@@ -308,11 +316,25 @@ export const getEventsPaginated = createServerFn()
 			};
 		}
 
-		if (view === "past") {
-			// Past: paginate by the most recent day that has events, clamped to now (PT)
-			// boundEnd is exclusive upper bound: now on first page; cursor (dayStart) on subsequent pages
-			const boundEnd = cursor ? new Date(cursor) : now;
-			const ceiling = boundEnd < now ? boundEnd : now;
+		if (view === "past" || view === "archive") {
+			// Past: paginate backwards by the most recent day that has events,
+			// within [floor, limit). "past" covers the current school year up to now;
+			// "archive" covers one earlier school year.
+			let floor = currentYearStart;
+			let limit = now;
+			if (view === "archive") {
+				if (data.schoolYear === undefined) {
+					return { events: [], nextCursor: null, hasMore: false };
+				}
+				const bounds = getSchoolYearBounds(data.schoolYear);
+				floor = bounds.start;
+				// Never let the archive reach into the current school year
+				limit = bounds.end < currentYearStart ? bounds.end : currentYearStart;
+			}
+
+			// boundEnd is exclusive upper bound: limit on first page; cursor (dayStart) on subsequent pages
+			const boundEnd = cursor ? new Date(cursor) : limit;
+			const ceiling = boundEnd < limit ? boundEnd : limit;
 
 			// Find the most recent event before the bound (and before now)
 			const prevEvent = await db
@@ -322,7 +344,8 @@ export const getEventsPaginated = createServerFn()
 					and(
 						isNotNull(events.startAt),
 						lt(events.startAt, boundEnd),
-						lt(events.startAt, now),
+						lt(events.startAt, limit),
+						gte(events.startAt, floor),
 					),
 				)
 				.orderBy(desc(events.startAt))
@@ -336,7 +359,7 @@ export const getEventsPaginated = createServerFn()
 			const dayStart = getStartOfDay(firstStart);
 			const dayEnd = getEndOfDay(firstStart);
 
-			// Cap at ceiling (min of boundEnd, dayEnd, now) to avoid including >= now
+			// Cap at ceiling (min of boundEnd, dayEnd, limit) to avoid including >= limit
 			const minBound = ceiling < dayEnd ? ceiling : dayEnd;
 			const pageEnd = minBound;
 
@@ -348,7 +371,8 @@ export const getEventsPaginated = createServerFn()
 					.where(
 						and(
 							lt(events.startAt, dayStart),
-							lt(events.startAt, now),
+							lt(events.startAt, limit),
+							gte(events.startAt, floor),
 							isNotNull(events.startAt),
 						),
 					);
@@ -369,13 +393,16 @@ export const getEventsPaginated = createServerFn()
 						gte(events.startAt, dayStart),
 						lt(events.startAt, pageEnd),
 						isNotNull(events.startAt),
-						lt(events.startAt, now),
+						lt(events.startAt, limit),
+						gte(events.startAt, floor),
 					),
 				)
 				.orderBy(desc(events.startAt));
 
-			// Safety filter in case any rows slip through at/after now
-			const filtered = result.filter((row) => row.startAt && row.startAt < now);
+			// Safety filter in case any rows slip through at/after the limit
+			const filtered = result.filter(
+				(row) => row.startAt && row.startAt < limit,
+			);
 
 			// Determine if there are events before this day (only count actual past events)
 			const checkMore = await db
@@ -384,7 +411,8 @@ export const getEventsPaginated = createServerFn()
 				.where(
 					and(
 						lt(events.startAt, dayStart),
-						lt(events.startAt, now),
+						lt(events.startAt, limit),
+						gte(events.startAt, floor),
 						isNotNull(events.startAt),
 					),
 				);
@@ -464,6 +492,9 @@ export const getEventCounts = createServerFn().handler(
 		const todayEnd = getEndOfDay(now);
 		const weekStart = getStartOfWeek(now);
 		const weekEnd = getEndOfWeek(now);
+		const currentYearStart = getSchoolYearBounds(
+			getSchoolYearStartYear(now),
+		).start;
 
 		// Run separate count queries for reliability
 		const [todayResult, weekResult, upcomingResult, pastResult] =
@@ -491,7 +522,13 @@ export const getEventCounts = createServerFn().handler(
 				db
 					.select({ count: sql<number>`count(*)` })
 					.from(events)
-					.where(and(isNotNull(events.startAt), lt(events.startAt, now))),
+					.where(
+						and(
+							isNotNull(events.startAt),
+							lt(events.startAt, now),
+							gte(events.startAt, currentYearStart),
+						),
+					),
 			]);
 
 		return {
@@ -513,6 +550,10 @@ export const searchEvents = createServerFn()
 	.handler(async ({ data }): Promise<RawEvent[]> => {
 		const { query, limit } = data;
 		const searchPattern = `%${query}%`;
+		// Search only the current school year onward; older years live in the archive
+		const currentYearStart = getSchoolYearBounds(
+			getSchoolYearStartYear(getNowInPT()),
+		).start;
 
 		const result = await db
 			.select()
@@ -520,6 +561,7 @@ export const searchEvents = createServerFn()
 			.where(
 				and(
 					isNotNull(events.startAt),
+					gte(events.startAt, currentYearStart),
 					or(
 						ilike(events.title, searchPattern),
 						sql`${events.organization}::text ILIKE ${searchPattern}`,
@@ -531,3 +573,42 @@ export const searchEvents = createServerFn()
 
 		return mapEvents(result);
 	});
+
+// ============================================
+// Archive (previous school years)
+// ============================================
+
+export type ArchiveYear = {
+	/** Start year, e.g. 2025 for 2025-2026 */
+	startYear: number;
+	count: number;
+};
+
+/**
+ * School years before the current one that have events, newest first.
+ * School year start year = calendar year of (startAt - 8 months), since
+ * shifting Sept 1 back 8 months lands on Jan 1.
+ */
+export const getArchiveYears = createServerFn().handler(
+	async (): Promise<ArchiveYear[]> => {
+		const currentYearStart = getSchoolYearBounds(
+			getSchoolYearStartYear(getNowInPT()),
+		).start;
+
+		const startYear = sql<number>`EXTRACT(YEAR FROM ((${events.startAt} AT TIME ZONE 'UTC') - INTERVAL '8 months'))::int`;
+
+		const result = await db
+			.select({ startYear, count: sql<number>`COUNT(*)::int` })
+			.from(events)
+			.where(
+				and(isNotNull(events.startAt), lt(events.startAt, currentYearStart)),
+			)
+			.groupBy(startYear)
+			.orderBy(desc(startYear));
+
+		return result.map((row) => ({
+			startYear: Number(row.startYear),
+			count: Number(row.count),
+		}));
+	},
+);
