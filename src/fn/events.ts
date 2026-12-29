@@ -181,13 +181,19 @@ function getNowInPT(): Date {
 		hour12: false,
 	});
 	const parts = formatter.formatToParts(now);
-	const year = parseInt(parts.find((p) => p.type === "year")?.value || "0");
+	const year = parseInt(parts.find((p) => p.type === "year")?.value || "0", 10);
 	const month =
-		parseInt(parts.find((p) => p.type === "month")?.value || "1") - 1;
-	const day = parseInt(parts.find((p) => p.type === "day")?.value || "1");
-	const hour = parseInt(parts.find((p) => p.type === "hour")?.value || "0");
-	const minute = parseInt(parts.find((p) => p.type === "minute")?.value || "0");
-	const second = parseInt(parts.find((p) => p.type === "second")?.value || "0");
+		parseInt(parts.find((p) => p.type === "month")?.value || "1", 10) - 1;
+	const day = parseInt(parts.find((p) => p.type === "day")?.value || "1", 10);
+	const hour = parseInt(parts.find((p) => p.type === "hour")?.value || "0", 10);
+	const minute = parseInt(
+		parts.find((p) => p.type === "minute")?.value || "0",
+		10,
+	);
+	const second = parseInt(
+		parts.find((p) => p.type === "second")?.value || "0",
+		10,
+	);
 
 	// Return PT time as if it were UTC (to match how DB stores times)
 	return new Date(Date.UTC(year, month, day, hour, minute, second));

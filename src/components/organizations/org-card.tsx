@@ -70,6 +70,7 @@ const OrgCard = ({ organization }: organizationProps) => {
 				</div>
 
 				<button
+					type="button"
 					onClick={() => {
 						navigate({ to: `/organizations/${organization.id}` });
 					}}

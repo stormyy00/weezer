@@ -13,6 +13,7 @@
 			"**/index.html",
 			"**/vite.config.ts",
 			"!**/src/routeTree.gen.ts",
+			"!**/src/db/migrations",
 			"!**/src/styles.css"
 		]
 	},
@@ -24,7 +25,10 @@
 	"linter": {
 		"enabled": true,
 		"rules": {
-			"preset": "recommended"
+			"preset": "recommended",
+			"complexity": {
+				"useMathMinMax": "off"
+			}
 		},
 		"domains": {
 			"project": "none",

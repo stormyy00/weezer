@@ -126,6 +126,7 @@ const DataTablePagination = <TData,>({
 					</Button>
 
 					{pageNumbers.map((pageNumber, index) => (
+						// biome-ignore lint/suspicious/noArrayIndexKey: "..." can appear twice, so the index keeps keys unique
 						<div key={`${pageNumber}-${index}`} className="flex items-center">
 							{pageNumber === "..." ? (
 								<span className="px-1 text-sm text-muted-foreground">...</span>

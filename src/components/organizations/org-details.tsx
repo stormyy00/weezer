@@ -147,6 +147,7 @@ const OrgDetails = ({ organization, events, eventId }: OrgDetailsProps) => {
 		<div className="w-full max-w-7xl mx-auto py-32 px-4">
 			<div className="flex justify-between w-full mb-6">
 				<button
+					type="button"
 					onClick={() => navigate({ to: "/organizations", search: {} })}
 					className="cursor-pointer text-ucr-blue dark:text-ucr-yellow hover:brightness-95 font-semibold flex items-center gap-2"
 				>

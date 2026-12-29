@@ -15,6 +15,8 @@ const EventCard = ({ event, onClick }: EventCardProps) => {
 	const timeLabel = isTimeUnknown ? "View flyer for time" : event.date.time;
 
 	return (
+		// biome-ignore lint/a11y/noStaticElementInteractions: the card contains its own share button, so it can't be a <button>
+		// biome-ignore lint/a11y/useKeyWithClickEvents: same as above
 		<div
 			onClick={onClick}
 			className={cn(
@@ -85,6 +87,8 @@ const EventCard = ({ event, onClick }: EventCardProps) => {
 									: timeLabel}
 					</div>
 
+					{/* biome-ignore lint/a11y/noStaticElementInteractions: only stops share clicks from opening the card */}
+					{/* biome-ignore lint/a11y/useKeyWithClickEvents: only stops share clicks from opening the card */}
 					<div onClick={(e) => e.stopPropagation()}>
 						<ShareButton
 							id={event.id}

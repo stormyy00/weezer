@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Calendar, Search as SearchIcon, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { searchEvents } from "@/fn/events";
 import { normalizeEvent } from "@/lib/event-normalizer";
 import { cn } from "@/lib/utils";
@@ -59,6 +59,7 @@ const Search = ({
 	}, [debouncedQuery, eventResults, serverResults]);
 
 	// Reset selected index when results change
+	// biome-ignore lint/correctness/useExhaustiveDependencies: displayResults is the trigger, not an input
 	useEffect(() => {
 		setSelectedIndex(0);
 	}, [displayResults]);
@@ -89,6 +90,15 @@ const Search = ({
 		return () => document.removeEventListener("mousedown", handleOutsideClick);
 	}, [isOpen]);
 
+	const handleSelect = useCallback(
+		(event: NormalizedEvent) => {
+			onSelectEvent(event);
+			setIsOpen(false);
+			onQueryChange("");
+		},
+		[onSelectEvent, onQueryChange],
+	);
+
 	// Keyboard navigation
 	useEffect(() => {
 		const handleKey = (e: KeyboardEvent) => {
@@ -114,13 +124,7 @@ const Search = ({
 
 		document.addEventListener("keydown", handleKey);
 		return () => document.removeEventListener("keydown", handleKey);
-	}, [isOpen, displayResults, selectedIndex]);
-
-	const handleSelect = (event: NormalizedEvent) => {
-		onSelectEvent(event);
-		setIsOpen(false);
-		onQueryChange("");
-	};
+	}, [isOpen, displayResults, selectedIndex, handleSelect]);
 
 	const showDropdown =
 		isOpen && (displayResults.length > 0 || isSearching || debouncedQuery);
@@ -169,6 +173,7 @@ const Search = ({
 				/>
 				{query && (
 					<button
+						type="button"
 						onClick={() => onQueryChange("")}
 						className="absolute right-3 p-1 rounded-lg hover:bg-gray-100 dark:hover:bg-white/10 transition-colors"
 					>
@@ -233,6 +238,7 @@ const Search = ({
 
 						{displayResults.map((event, index) => (
 							<button
+								type="button"
 								key={event.id}
 								data-index={index}
 								onClick={() => handleSelect(event)}

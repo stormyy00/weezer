@@ -19,7 +19,8 @@ jobs:
         - name: Setup Biome
           uses: biomejs/setup-biome@v2
           with:
-            version: latest
+            # Keep in sync with @biomejs/biome in package.json and biome.json
+            version: "2.6.12"
         - name: Run Biome
           run: biome ci .
 

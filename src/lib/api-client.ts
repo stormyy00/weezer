@@ -29,7 +29,7 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
 		const requestHeaders = getRequestHeaders();
 		const response = await auth.api.getToken({ headers: requestHeaders });
 		if (response?.token) {
-			headers["Authorization"] = `Bearer ${response.token}`;
+			headers.Authorization = `Bearer ${response.token}`;
 			console.log("[API-CLIENT] JWT token attached to request");
 		} else {
 			console.warn("[API-CLIENT] No token returned from auth.api.getToken");

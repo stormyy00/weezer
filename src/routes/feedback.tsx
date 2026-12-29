@@ -91,7 +91,7 @@ function FeedbackPage() {
 					setSubmitStatus("error");
 					setSubmitMessage(result.message);
 				}
-			} catch (error) {
+			} catch {
 				setSubmitStatus("error");
 				setSubmitMessage("An unexpected error occurred. Please try again.");
 			} finally {
